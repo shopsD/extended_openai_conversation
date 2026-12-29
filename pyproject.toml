@@ -61,7 +61,7 @@ probatio = "vol"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 asyncio_mode = "auto"
-addopts = "-p no:respx -p homeassistant.const -p tests.ha_dev_compat"
+addopts = "-p no:respx -p homeassistant.const"
 pythonpath = ["."]
 
 [tool.mypy]
