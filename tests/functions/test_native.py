@@ -87,6 +87,42 @@ class TestNativeFunctionYaml:
         assert service_data["color_temp_kelvin"] == 3000
         assert "color_temp" not in service_data
 
+    @pytest.mark.parametrize(
+        ("extra_config", "expected_blocking"),
+        [({}, False), ({"blocking": False}, False), ({"blocking": True}, True)],
+    )
+    async def test_execute_service_blocking_option(
+        self,
+        hass,
+        function,
+        exposed_entities,
+        llm_context,
+        extra_config,
+        expected_blocking,
+    ):
+        """Service calls are non-blocking unless the function enables blocking."""
+        function_tool = prepare_function_tool_from_yaml(
+            "native_execute_service_example.yaml"
+        )
+        function_config = function.validate_schema(
+            {**function_tool["function"], **extra_config}
+        )
+        arguments = {
+            "list": [
+                {
+                    "domain": "light",
+                    "service": "turn_on",
+                    "service_data": {"entity_id": ["light.living_room"]},
+                }
+            ]
+        }
+
+        await function.execute(
+            hass, function_config, arguments, llm_context, exposed_entities
+        )
+
+        assert hass.services.async_call.call_args[1]["blocking"] is expected_blocking
+
     async def test_execute_service_with_defaults(
         self, hass, function, exposed_entities, llm_context
     ):
