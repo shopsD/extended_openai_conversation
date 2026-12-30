@@ -16,7 +16,7 @@ if [ "$channel" = dev ]; then
   # The pinned harness lags behind core's dev branch, so take the newest pre-release.
   pip install --upgrade --pre pytest-homeassistant
   constraints="$(mktemp)"
-  curl -fsSL -o "$constraints" https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/package_constraints.txt
+  curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o "$constraints" https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/package_constraints.txt
   homeassistant="homeassistant @ git+https://github.com/home-assistant/core.git@dev"
 else
   constraints="$(ha_dir)/package_constraints.txt"
