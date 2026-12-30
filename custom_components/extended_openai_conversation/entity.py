@@ -61,6 +61,10 @@ from .const import (
     CONF_SHORTEN_TOOL_CALL_ID,
     CONF_TEMPERATURE,
     CONF_TOOL_ERROR_REPORTING,
+    CONF_TOOL_RESULT_PAGE_TOKENS,
+    CONF_TOOL_RESULT_PAGINATION,
+    CONF_TOOL_RESULT_TTL_TIME,
+    CONF_TOOL_RESULT_TTL_TURNS,
     CONF_TOP_P,
     CONTEXT_MANAGEMENT_FUNCTION_NAMES,
     CONTEXT_PRESERVATION_METHOD_EMBEDDINGS,
@@ -84,6 +88,10 @@ from .const import (
     DEFAULT_SHORTEN_TOOL_CALL_ID,
     DEFAULT_TEMPERATURE,
     DEFAULT_TOOL_ERROR_REPORTING,
+    DEFAULT_TOOL_RESULT_PAGE_TOKENS,
+    DEFAULT_TOOL_RESULT_PAGINATION,
+    DEFAULT_TOOL_RESULT_TTL_TIME,
+    DEFAULT_TOOL_RESULT_TTL_TURNS,
     DEFAULT_TOP_P,
     DOMAIN,
     MCP_CONTEXT_PLACEMENT_COMBINED_SYSTEM,
@@ -111,9 +119,11 @@ from .context_management.compaction import (
 from .context_management.manager import ContextManagementMixin
 from .context_management.recall import ContextRecallMixin
 from .context_management.recall_result import build_paginated_recall_result
+from .context_management.tool_result import paginate_tool_messages
 from .exceptions import FunctionNotFound, TokenLengthExceededError
 from .functions import get_function
 from .functions.mcp import build_mcp_function_tool
+from .functions.tool_result import build_browse_tool_result_function_tool
 from .helpers import (
     async_create_chat_completion,
     async_get_embedding_recall_prefix,
@@ -667,19 +677,31 @@ def encode_attachments(
     return encoded
 
 
+type _ToolMediaParts = list[
+    ChatCompletionContentPartImageParam | ChatCompletionContentPartInputAudioParam
+]
+
+
+def _history_tool_call_ids(contents: list[conversation.Content]) -> set[str]:
+    """Reserve invocation and result IDs, including unmatched legacy results."""
+    return {
+        call.id
+        for content in contents
+        if isinstance(content, conversation.AssistantContent)
+        for call in content.tool_calls or []
+    } | {
+        content.tool_call_id
+        for content in contents
+        if isinstance(content, conversation.ToolResultContent)
+    }
+
+
 def _convert_content_to_param(
     chat_content: list[conversation.Content],
     shorten_tool_call_id: bool = False,
     attachment_parts: dict[int, list[ChatCompletionContentPartImageParam]]
     | None = None,
-    tool_media_parts: dict[
-        str,
-        list[
-            ChatCompletionContentPartImageParam
-            | ChatCompletionContentPartInputAudioParam
-        ],
-    ]
-    | None = None,
+    tool_media_parts: dict[str, _ToolMediaParts] | None = None,
     tool_result_overrides: dict[int, Any] | None = None,
 ) -> list[ChatCompletionMessageParam]:
     """Convert chat log content to OpenAI message format."""
@@ -854,9 +876,18 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
 
     def _get_internal_function_tools(self) -> list[dict[str, Any]]:
         """Return integration-managed tools enabled for this agent."""
-        return (
+        tools = (
             self._get_mcp_function_tools() + self._get_context_recall_function_tools()
         )
+        if self.subentry.data.get(
+            CONF_TOOL_RESULT_PAGINATION, DEFAULT_TOOL_RESULT_PAGINATION
+        ):
+            tools.append(
+                build_browse_tool_result_function_tool(
+                    self.entry.entry_id, self.subentry.subentry_id
+                )
+            )
+        return tools
 
     async def _async_get_mcp_agent_context(self, language: str) -> MCPAgentContext:
         """Build template values and automatic context for assigned MCP services."""
@@ -947,13 +978,10 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
         default_prompt_placement = self.subentry.data.get(
             CONF_MCP_DEFAULT_PROMPT_PLACEMENT
         )
-        tool_media_parts: dict[
-            str,
-            list[
-                ChatCompletionContentPartImageParam
-                | ChatCompletionContentPartInputAudioParam
-            ],
-        ] = {}
+        tool_media_parts: dict[str, _ToolMediaParts] = {}
+        # Keep IDs reserved for the entire turn, even if compaction removes
+        # their history entries before the next provider response.
+        used_tool_call_ids = _history_tool_call_ids(chat_log.content)
         retrieval_enabled = (
             CONTEXT_PRESERVATION_METHOD_EMBEDDINGS
             in context_preservation_methods(
@@ -1000,6 +1028,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
         )
         if isinstance(runtime, OpenAIServiceRuntime):
             runtime.recall_snapshots.advance_turn(self.subentry.subentry_id)
+            runtime.tool_snapshots.advance_turn(self.subentry.subentry_id)
 
         (
             recalled_memories,
@@ -1069,18 +1098,79 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             )
             if permanent_tools_placement is None and default_prompt_placement is None:
                 context_messages = self._mcp_context_messages(mcp_context)
-                messages: list[ChatCompletionMessageParam] = [
+                converted_messages = [
                     *context_messages,
                     *converted_messages,
                 ]
-                return messages
-
-            _place_mcp_agent_context(
-                converted_messages,
-                mcp_context,
-                permanent_tools_placement or DEFAULT_MCP_PERMANENT_TOOLS_PLACEMENT,
-                default_prompt_placement or DEFAULT_MCP_DEFAULT_PROMPT_PLACEMENT,
-            )
+            else:
+                _place_mcp_agent_context(
+                    converted_messages,
+                    mcp_context,
+                    permanent_tools_placement or DEFAULT_MCP_PERMANENT_TOOLS_PLACEMENT,
+                    default_prompt_placement or DEFAULT_MCP_DEFAULT_PROMPT_PLACEMENT,
+                )
+            if (
+                options.get(CONF_TOOL_RESULT_PAGINATION, DEFAULT_TOOL_RESULT_PAGINATION)
+                and isinstance(runtime, OpenAIServiceRuntime)
+                and recall_snapshot_scope is not None
+            ):
+                replacements = paginate_tool_messages(
+                    converted_messages,
+                    [
+                        {"type": "function", "function": tool["spec"]}
+                        for tool in function_tools
+                    ],
+                    runtime.tool_snapshots,
+                    recall_snapshot_scope,
+                    int(
+                        options.get(
+                            CONF_TOOL_RESULT_PAGE_TOKENS,
+                            DEFAULT_TOOL_RESULT_PAGE_TOKENS,
+                        )
+                    ),
+                    int(options.get(CONF_CONTEXT_THRESHOLD, DEFAULT_CONTEXT_THRESHOLD))
+                    - int(options.get(CONF_MAX_TOKENS, DEFAULT_MAX_TOKENS)),
+                    normalize_recall_snapshot_ttl_turns(
+                        options.get(
+                            CONF_TOOL_RESULT_TTL_TURNS, DEFAULT_TOOL_RESULT_TTL_TURNS
+                        )
+                    ),
+                    embedding_history_retention(
+                        options.get(
+                            CONF_TOOL_RESULT_TTL_TIME, DEFAULT_TOOL_RESULT_TTL_TIME
+                        )
+                    ),
+                )
+                # Conversion preserves tool-result order, but prompt placement
+                # and media insert extra messages. Map positions explicitly;
+                # provider tool-call IDs are not necessarily unique.
+                history_replacements = {
+                    history_index: replacements[request_index]
+                    for history_index, request_index in zip(
+                        (
+                            index
+                            for index, content in enumerate(chat_log.content)
+                            if isinstance(content, conversation.ToolResultContent)
+                        ),
+                        (
+                            index
+                            for index, message in enumerate(converted_messages)
+                            if message.get("role") == "tool"
+                        ),
+                        strict=True,
+                    )
+                    if request_index in replacements
+                }
+                for index, content in enumerate(chat_log.content):
+                    if not isinstance(content, conversation.ToolResultContent):
+                        continue
+                    if index in history_replacements:
+                        chat_log.content[index] = _make_tool_result_content(
+                            content.agent_id,
+                            content.tool_call_id,
+                            content.tool_name,
+                            history_replacements[index],
+                        )
             return converted_messages
 
         messages = await _build_request_messages()
@@ -1215,6 +1305,17 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                     )
                     history_changed = intra_turn_changed
                 if history_changed:
+                    if tool_media_parts:
+                        retained_result_ids = {
+                            content.tool_call_id
+                            for content in chat_log.content
+                            if isinstance(content, conversation.ToolResultContent)
+                        }
+                        tool_media_parts = {
+                            call_id: parts
+                            for call_id, parts in tool_media_parts.items()
+                            if call_id in retained_result_ids
+                        }
                     if retrieval_enabled and not intra_turn_changed:
                         (
                             recalled_memories,
@@ -1252,7 +1353,9 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
 
             async for content in chat_log.async_add_delta_content_stream(
                 self.entity_id,
-                self._transform_stream(chat_log, stream, token_usage),
+                self._transform_stream(
+                    chat_log, stream, token_usage, used_tool_call_ids
+                ),
             ):
                 if (
                     isinstance(content, conversation.AssistantContent)
@@ -1320,11 +1423,14 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
         chat_log: conversation.ChatLog,
         result: AsyncStream[ChatCompletionChunk],
         token_usage: _RequestTokenUsage | None = None,
+        used_tool_call_ids: set[str] | None = None,
     ) -> AsyncGenerator[
         conversation.AssistantContentDeltaDict | conversation.ToolResultContentDeltaDict
     ]:
         """Transform OpenAI stream to Home Assistant format."""
         current_tool_calls: dict[int, dict[str, Any]] = {}
+        if used_tool_call_ids is None:
+            used_tool_call_ids = _history_tool_call_ids(chat_log.content)
         # Collect provider metadata across the whole response and attach it
         # once. HA only allows AssistantContent.native to be set a single time
         # per message; yielding native on every tool_calls finish_reason would
@@ -1405,6 +1511,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             if current_tool_calls and (choice.finish_reason in {"tool_calls", "stop"}):
                 # Yield all accumulated tool calls (marked as external since we handle them ourselves)
                 tool_calls_list = []
+                provider_ids = {call["id"] for call in current_tool_calls.values()}
                 for idx in sorted(current_tool_calls.keys()):
                     tool_call = current_tool_calls[idx]
                     try:
@@ -1432,18 +1539,33 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                             }
                         }
 
-                    extra_content = tool_call.get("extra_content")
-                    if tool_call["id"] and extra_content is not None:
-                        tool_call_extra_content_by_id[tool_call["id"]] = extra_content
-
-                    tool_calls_list.append(
-                        llm.ToolInput(
-                            id=tool_call["id"],
+                    provider_id = tool_call["id"]
+                    if provider_id and provider_id not in used_tool_call_ids:
+                        tool_input = llm.ToolInput(
+                            id=provider_id,
                             tool_name=tool_call["name"],
                             tool_args=args,
-                            external=True,  # Mark as external so ChatLog doesn't try to execute
+                            external=True,
                         )
-                    )
+                    else:
+                        # Use HA's ULID default, not an empty or reused ID. Do
+                        # not take another call's valid ID while generating it.
+                        while True:
+                            tool_input = llm.ToolInput(
+                                tool_name=tool_call["name"],
+                                tool_args=args,
+                                external=True,
+                            )
+                            if (
+                                tool_input.id not in used_tool_call_ids
+                                and tool_input.id not in provider_ids
+                            ):
+                                break
+                    used_tool_call_ids.add(tool_input.id)
+                    extra_content = tool_call.get("extra_content")
+                    if extra_content is not None:
+                        tool_call_extra_content_by_id[tool_input.id] = extra_content
+                    tool_calls_list.append(tool_input)
                 if tool_calls_list:
                     yield {"tool_calls": tool_calls_list}
                 current_tool_calls.clear()
@@ -1455,7 +1577,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             if choice.finish_reason == "stop":
                 break
 
-        if not first_chunk and tool_call_extra_content_by_id:
+        if tool_call_extra_content_by_id:
             yield {
                 "native": {
                     _NATIVE_TOOL_CALL_EXTRA_CONTENT_KEY: tool_call_extra_content_by_id
