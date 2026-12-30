@@ -20,9 +20,7 @@ pytest-homeassistant==2026.11.0
 jsonpath-python==1.1.6
 
 # Schema validation
-voluptuous>=0.13.0
-# Not provided by HA core since 2026.9 (core switched to probatio.to_openapi)
-voluptuous-openapi>=0.4.1
+probatio>=0.11.4
 
 # ai_task -> camera -> img_util imports this at module load time (not an
 # extra/optional import), needed for our ai_task.py tests to even collect
