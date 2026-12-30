@@ -352,7 +352,7 @@ Reserved Parameters:
 
 - `delay`: If specified, function will be executed in background after a delay.
   See
-  [example](https://github.com/outsharked/extended-openai-conversation-2/tree/develop/examples/function/timer).
+  [example](https://github.com/shopsD/extended_openai_conversation/tree/develop/examples/function/timer).
   - ```yaml
     delay:
       type: object
@@ -449,7 +449,7 @@ directory. You can download skills from the repository or create your own.
    - Select skills to enable from the list
 
 For detailed information about creating and managing skills, see
-[Skills Documentation](https://github.com/outsharked/extended-openai-conversation-2/tree/develop/examples/skills).
+[Skills Documentation](https://github.com/shopsD/extended_openai_conversation/tree/develop/examples/skills).
 
 ## Function Usage
 
@@ -463,7 +463,7 @@ able to let OpenAI call your function.
 #### 1-1. Get current weather
 
 For real world example, see
-[weather](https://github.com/outsharked/extended-openai-conversation-2/tree/develop/examples/function/weather).<br/>
+[weather](https://github.com/shopsD/extended_openai_conversation/tree/develop/examples/function/weather).<br/>
 This is just an example from
 [OpenAI documentation](https://platform.openai.com/docs/guides/function-calling/common-use-cases)
 
@@ -998,7 +998,7 @@ The MCP functions are embedded in and automatically provided to the agent when a
 ## Practical Usage
 
 See more practical
-[examples](https://github.com/outsharked/extended-openai-conversation-2/tree/develop/examples).
+[examples](https://github.com/shopsD/extended_openai_conversation/tree/develop/examples).
 
 For comprehensive documentation, visit
 [https://extended-openai-conversation.mintlify.app](https://extended-openai-conversation.mintlify.app).
