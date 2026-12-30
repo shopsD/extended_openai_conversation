@@ -20,6 +20,47 @@ API_PROVIDERS = [
 ]
 DEFAULT_API_PROVIDER = API_PROVIDERS[0]["key"]
 
+CONF_MCP_MEDIA_TYPES = "mcp_media_types"
+MCP_MEDIA_TYPE_IMAGE = "image"
+MCP_MEDIA_TYPE_AUDIO = "audio"
+MCP_MEDIA_TYPES = (MCP_MEDIA_TYPE_IMAGE, MCP_MEDIA_TYPE_AUDIO)
+DEFAULT_MCP_MEDIA_TYPES = MCP_MEDIA_TYPES
+
+CONF_SERVICE_TYPE = "type"
+SERVICE_TYPE_AI_ENDPOINT = "ai_endpoint"
+SERVICE_TYPE_MCP = "mcp"
+
+CONF_MCP_OAUTH_ACTION = "oauth_action"
+CONF_MCP_OAUTH_TIMEOUT = "oauth_timeout"
+CONF_MCP_SERVERS = "mcp_servers"
+CONF_MCP_AUTO_ADD_PERMANENT_TOOLS = "mcp_auto_add_permanent_tools"
+DEFAULT_MCP_AUTO_ADD_PERMANENT_TOOLS = True
+CONF_MCP_AUTO_ADD_DEFAULT_PROMPT = "mcp_auto_add_default_prompt"
+DEFAULT_MCP_AUTO_ADD_DEFAULT_PROMPT = True
+CONF_MCP_PERMANENT_TOOLS_PLACEMENT = "mcp_permanent_tools_placement"
+CONF_MCP_DEFAULT_PROMPT_PLACEMENT = "mcp_default_prompt_placement"
+MCP_CONTEXT_PLACEMENT_DEDICATED_SYSTEM = "dedicated_system"
+MCP_CONTEXT_PLACEMENT_COMBINED_SYSTEM = "combined_system"
+MCP_CONTEXT_PLACEMENT_USER = "user"
+MCP_CONTEXT_PLACEMENT_DISABLED = "disabled"
+DEFAULT_MCP_PERMANENT_TOOLS_PLACEMENT = MCP_CONTEXT_PLACEMENT_DEDICATED_SYSTEM
+DEFAULT_MCP_DEFAULT_PROMPT_PLACEMENT = MCP_CONTEXT_PLACEMENT_DEDICATED_SYSTEM
+MCP_CONTEXT_PLACEMENTS = (
+    MCP_CONTEXT_PLACEMENT_DEDICATED_SYSTEM,
+    MCP_CONTEXT_PLACEMENT_COMBINED_SYSTEM,
+    MCP_CONTEXT_PLACEMENT_USER,
+    MCP_CONTEXT_PLACEMENT_DISABLED,
+)
+MCP_OAUTH_ACTION_PROCEED = "proceed"
+MCP_OAUTH_ACTION_RETURN = "return"
+DEFAULT_MCP_OAUTH_TIMEOUT = 120.0
+
+SERVICE_TYPES = [
+    {"key": SERVICE_TYPE_AI_ENDPOINT, "label": "AI endpoint"},
+    {"key": SERVICE_TYPE_MCP, "label": "MCP"},
+]
+DEFAULT_SERVICE_TYPE = SERVICE_TYPE_AI_ENDPOINT
+
 EVENT_AUTOMATION_REGISTERED = "automation_registered_via_extended_openai_conversation"
 EVENT_CONVERSATION_FINISHED = "extended_openai_conversation.conversation.finished"
 
@@ -81,14 +122,6 @@ When a skill file references a relative path, resolve it against the skill's loc
 """
 CONF_CHAT_MODEL = "chat_model"
 DEFAULT_CHAT_MODEL = "gpt-5-mini"
-
-MODEL_TOKEN_PARAMETER_SUPPORT = (
-    {
-        "pattern": r"(^|-)(gpt-4o|gpt-5|o1|o3|o4)",
-        "token_param": "max_completion_tokens",
-    },
-)
-DEFAULT_TOKEN_PARAM = "max_tokens"
 CONF_MAX_TOKENS = "max_tokens"
 DEFAULT_MAX_TOKENS = 500
 CONF_TOP_P = "top_p"
@@ -244,10 +277,15 @@ SERVICE_TIER_OPTIONS = ["auto", "default", "flex", "priority"]
 
 # Reasoning Effort options (for o1, o3, o4, gpt-5 models)
 CONF_REASONING_EFFORT = "reasoning_effort"
-CONF_EXTRA_BODY = "extra_body"
 DEFAULT_REASONING_EFFORT = "low"
+REASONING_EFFORT_NONE = "none"
+REASONING_EFFORT_OPTIONS = [REASONING_EFFORT_NONE, "low", "medium", "high"]
+
+# Extra body passthrough for OpenAI-compatible backends (ollama, llama.cpp,
+# vLLM, LM Studio, etc.) that accept provider-specific request fields outside
+# the standard schema
+CONF_EXTRA_BODY = "extra_body"
 DEFAULT_EXTRA_BODY = ""
-REASONING_EFFORT_OPTIONS = ["low", "medium", "high"]
 
 SERVICE_QUERY_IMAGE = "query_image"
 
@@ -268,13 +306,24 @@ DEFAULT_MODEL_CONFIG = {
     "supports_service_tier": False,
 }
 
+# Unrecognized models on api.openai.com: OpenAI has deprecated max_tokens in
+# favour of max_completion_tokens, which every current chat model accepts.
+# Compatible servers (ollama, vLLM, ...) often only understand max_tokens.
+OPENAI_DEFAULT_MODEL_CONFIG = {
+    **DEFAULT_MODEL_CONFIG,
+    "supports_max_tokens": False,
+    "supports_max_completion_tokens": True,
+}
+OPENAI_API_HOST = "api.openai.com"
+
 # Pattern-based model configurations
 # Each entry: {"pattern": regex_string, "config": config_dict}
-# Patterns are matched in order; first match wins
+# Patterns are searched in order; first match wins
 MODEL_CONFIG_PATTERNS = [
-    # Reasoning models (o1, o3, o4, gpt-5, etc.)
+    # Reasoning models (o1, o3, gpt-5, gpt-6.1, ...), optionally behind a
+    # router prefix such as "openai/"
     {
-        "pattern": r"^o[1-4]|^gpt-5",
+        "pattern": r"(?:^|/)(?:o\d|gpt-(?:[5-9]|\d{2,}))",
         "config": {
             "supports_top_p": False,
             "supports_temperature": False,
@@ -286,10 +335,31 @@ MODEL_CONFIG_PATTERNS = [
     },
 ]
 
+# Request parameters that may be dropped (or swapped for their alternate) and
+# retried when the API rejects them as unsupported for the selected model
+OPTIONAL_REQUEST_PARAMS = (
+    "max_tokens",
+    "max_completion_tokens",
+    "temperature",
+    "top_p",
+    "reasoning_effort",
+    "service_tier",
+)
+ALTERNATE_REQUEST_PARAMS = {
+    "max_tokens": "max_completion_tokens",
+    "max_completion_tokens": "max_tokens",
+}
+UNSUPPORTED_PARAM_ERROR_CODES = ("unsupported_parameter", "unsupported_value")
+# Recorded in a model's unsupported params when it rejects reasoning_effort
+# alongside function tools on chat completions (only "none" is allowed then)
+REASONING_EFFORT_WITH_TOOLS = "reasoning_effort+tools"
+
 # AI Task default options (simpler than conversation - no prompt, just model/token settings)
 DEFAULT_AI_TASK_OPTIONS = {
     CONF_CHAT_MODEL: DEFAULT_CHAT_MODEL,
     CONF_MAX_TOKENS: DEFAULT_MAX_TOKENS,
+    CONF_MCP_PERMANENT_TOOLS_PLACEMENT: DEFAULT_MCP_PERMANENT_TOOLS_PLACEMENT,
+    CONF_MCP_DEFAULT_PROMPT_PLACEMENT: DEFAULT_MCP_DEFAULT_PROMPT_PLACEMENT,
     CONF_ADVANCED_OPTIONS: DEFAULT_ADVANCED_OPTIONS,
 }
 

@@ -2,36 +2,53 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
+import base64
+import binascii
+from collections.abc import AsyncGenerator, Collection
+from dataclasses import dataclass
 import json
 import logging
-from typing import TYPE_CHECKING, Any
+from mimetypes import guess_file_type
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal
 
 from openai import AsyncClient, AsyncStream
 from openai.types.chat import (
     ChatCompletionAssistantMessageParam,
     ChatCompletionChunk,
+    ChatCompletionContentPartImageParam,
+    ChatCompletionContentPartInputAudioParam,
+    ChatCompletionContentPartTextParam,
     ChatCompletionMessageParam,
+    ChatCompletionSystemMessageParam,
     ChatCompletionToolParam,
+    ChatCompletionUserMessageParam,
 )
 import orjson
-import voluptuous as vol
-from voluptuous_openapi import convert
+import probatio as vol
 
 from homeassistant.components import conversation
 from homeassistant.config_entries import ConfigSubentry
-from homeassistant.exceptions import TemplateError
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError, TemplateError
 from homeassistant.helpers import device_registry as dr, llm, template
 from homeassistant.helpers.entity import Entity
 from homeassistant.util import slugify
 
 from .const import (
+    CONF_BASE_URL,
     CONF_CHAT_MODEL,
     CONF_CONTEXT_THRESHOLD,
     CONF_CONTEXT_TRUNCATE_STRATEGY,
     CONF_EXTRA_BODY,
     CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
     CONF_MAX_TOKENS,
+    CONF_MCP_AUTO_ADD_DEFAULT_PROMPT,
+    CONF_MCP_AUTO_ADD_PERMANENT_TOOLS,
+    CONF_MCP_DEFAULT_PROMPT_PLACEMENT,
+    CONF_MCP_MEDIA_TYPES,
+    CONF_MCP_PERMANENT_TOOLS_PLACEMENT,
+    CONF_MCP_SERVERS,
     CONF_REASONING_EFFORT,
     CONF_SERVICE_TIER,
     CONF_SHORTEN_TOOL_CALL_ID,
@@ -43,16 +60,32 @@ from .const import (
     DEFAULT_EXTRA_BODY,
     DEFAULT_MAX_FUNCTION_CALLS_PER_CONVERSATION,
     DEFAULT_MAX_TOKENS,
+    DEFAULT_MCP_AUTO_ADD_DEFAULT_PROMPT,
+    DEFAULT_MCP_AUTO_ADD_PERMANENT_TOOLS,
+    DEFAULT_MCP_DEFAULT_PROMPT_PLACEMENT,
+    DEFAULT_MCP_MEDIA_TYPES,
+    DEFAULT_MCP_PERMANENT_TOOLS_PLACEMENT,
     DEFAULT_REASONING_EFFORT,
     DEFAULT_SERVICE_TIER,
     DEFAULT_SHORTEN_TOOL_CALL_ID,
     DEFAULT_TEMPERATURE,
     DEFAULT_TOP_P,
     DOMAIN,
+    MCP_CONTEXT_PLACEMENT_COMBINED_SYSTEM,
+    MCP_CONTEXT_PLACEMENT_DEDICATED_SYSTEM,
+    MCP_CONTEXT_PLACEMENT_DISABLED,
+    MCP_CONTEXT_PLACEMENT_USER,
 )
 from .exceptions import FunctionNotFound, ParseArgumentsFailed, TokenLengthExceededError
 from .functions import get_function
-from .helpers import get_model_config
+from .functions.mcp import build_mcp_function_tool
+from .helpers import (
+    async_create_chat_completion,
+    async_get_mcp_default_prompt,
+    get_model_config,
+)
+from .mcp_client import MCPContextRenderer
+from .mcp_service_manager import MCPServiceManager
 
 if TYPE_CHECKING:
     from . import ExtendedOpenAIConfigEntry
@@ -62,42 +95,112 @@ _LOGGER = logging.getLogger(__name__)
 # Max number of back and forth with the LLM to generate a response
 MAX_TOOL_ITERATIONS = 20
 
+_NATIVE_TOOL_CALL_EXTRA_CONTENT_KEY = "tool_call_extra_content_by_id"
 
-def _tool_result_data(content: conversation.ToolResultContent) -> Any:
-    """Return the data of a tool result across Home Assistant versions.
+_SUPPORTED_IMAGE_MIME_TYPES = {
+    "image/gif",
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+}
 
-    Home Assistant 2026.10 replaced ``ToolResultContent.tool_result`` with
-    ``ToolResultContent.result`` (an ``llm.ToolResult``) and deprecated the old
-    attribute.
-    """
-    result = getattr(content, "result", None)
-    if result is not None:
-        return result.data
-    return content.tool_result
+_SUPPORTED_AUDIO_MIME_TYPES: dict[str, Literal["mp3", "wav"]] = {
+    "audio/mp3": "mp3",
+    "audio/mpeg": "mp3",
+    "audio/wav": "wav",
+    "audio/x-wav": "wav",
+}
 
 
-def _make_tool_result_content(
-    agent_id: str, tool_call_id: str, tool_name: str, data: dict[str, Any]
-) -> conversation.ToolResultContent:
-    """Build a ToolResultContent across Home Assistant versions.
+@dataclass(frozen=True, slots=True)
+class MCPAgentContext:
+    """MCP prompt values and automatic context for one agent request."""
 
-    Home Assistant 2026.10 requires ``result=llm.ToolResult(...)`` and no longer
-    accepts the ``tool_result`` keyword.
-    """
-    if hasattr(llm, "ToolResult"):
-        return conversation.ToolResultContent(
-            agent_id=agent_id,
-            tool_call_id=tool_call_id,
-            tool_name=tool_name,
-            result=llm.ToolResult(data=data),
+    default_prompt: str = ""
+    permanent_tools: str = ""
+    permanent_tool_messages: tuple[str, ...] = ()
+
+
+def _place_mcp_context(
+    messages: list[ChatCompletionMessageParam],
+    content: str,
+    placement: str,
+) -> None:
+    """Place automatic MCP context in the configured message location."""
+    if not content or placement == MCP_CONTEXT_PLACEMENT_DISABLED:
+        return
+
+    if placement == MCP_CONTEXT_PLACEMENT_DEDICATED_SYSTEM:
+        messages.insert(
+            0, ChatCompletionSystemMessageParam(role="system", content=content)
         )
-    # Home Assistant before 2026.10
-    return conversation.ToolResultContent(  # type: ignore[call-arg]
-        agent_id=agent_id,
-        tool_call_id=tool_call_id,
-        tool_name=tool_name,
-        tool_result=data,
+        return
+
+    target_role = (
+        "system" if placement == MCP_CONTEXT_PLACEMENT_COMBINED_SYSTEM else "user"
     )
+    if placement not in (
+        MCP_CONTEXT_PLACEMENT_COMBINED_SYSTEM,
+        MCP_CONTEXT_PLACEMENT_USER,
+    ):
+        raise ValueError(f"Unsupported MCP context placement: {placement}")
+
+    for index, message in enumerate(messages):
+        if message["role"] != target_role:
+            continue
+        existing = message.get("content")
+        if isinstance(existing, str):
+            merged_content = f"{content}\n\n{existing}" if existing else content
+            if target_role == "system":
+                messages[index] = ChatCompletionSystemMessageParam(
+                    role="system", content=merged_content
+                )
+            else:
+                messages[index] = ChatCompletionUserMessageParam(
+                    role="user", content=merged_content
+                )
+            return
+        if isinstance(existing, list) and target_role == "user":
+            messages[index] = ChatCompletionUserMessageParam(
+                role="user",
+                content=[
+                    ChatCompletionContentPartTextParam(type="text", text=content),
+                    *existing,
+                ],
+            )
+            return
+
+    if target_role == "system":
+        messages.insert(
+            0,
+            ChatCompletionSystemMessageParam(role="system", content=content),
+        )
+    else:
+        messages.insert(
+            0,
+            ChatCompletionUserMessageParam(role="user", content=content),
+        )
+
+
+def _place_mcp_agent_context(
+    messages: list[ChatCompletionMessageParam],
+    context: MCPAgentContext,
+    permanent_tools_placement: str,
+    default_prompt_placement: str,
+) -> None:
+    """Place permanent tools and the default prompt independently."""
+    placements = (
+        (context.permanent_tools, permanent_tools_placement),
+        (
+            context.default_prompt,
+            default_prompt_placement,
+        ),
+    )
+    for content, placement in sorted(
+        placements,
+        key=lambda item: item[1] != MCP_CONTEXT_PLACEMENT_COMBINED_SYSTEM,
+    ):
+        _place_mcp_context(messages, content, placement)
 
 
 def _shorten_tool_call_id(tool_call_id: str) -> str:
@@ -105,6 +208,36 @@ def _shorten_tool_call_id(tool_call_id: str) -> str:
     import hashlib
 
     return hashlib.sha256(tool_call_id.encode()).hexdigest()[:9]
+
+
+def _extract_extra_content(value: Any) -> dict[str, Any] | None:
+    """Extract opaque provider-specific extra_content from an SDK response model."""
+    extra_content = getattr(value, "extra_content", None)
+    if isinstance(extra_content, dict):
+        return extra_content
+
+    model_extra = getattr(value, "model_extra", None)
+    if isinstance(model_extra, dict):
+        extra_content = model_extra.get("extra_content")
+        if isinstance(extra_content, dict):
+            return extra_content
+
+    return None
+
+
+def _get_tool_call_extra_content(
+    native: Any, tool_call_id: str
+) -> dict[str, Any] | None:
+    """Return provider metadata stored in an AssistantContent native payload."""
+    if not isinstance(native, dict):
+        return None
+
+    extra_content_by_id = native.get(_NATIVE_TOOL_CALL_EXTRA_CONTENT_KEY)
+    if not isinstance(extra_content_by_id, dict):
+        return None
+
+    extra_content = extra_content_by_id.get(tool_call_id)
+    return extra_content if isinstance(extra_content, dict) else None
 
 
 def _adjust_schema(schema: dict[str, Any]) -> None:
@@ -136,7 +269,7 @@ def _format_structured_output(
     schema: vol.Schema, llm_api: llm.APIInstance | None
 ) -> dict[str, Any]:
     """Format the schema to be compatible with OpenAI API."""
-    result: dict[str, Any] = convert(
+    result: dict[str, Any] = vol.to_openapi(
         schema,
         custom_serializer=(
             llm_api.custom_serializer if llm_api else llm.selector_serializer
@@ -148,40 +281,328 @@ def _format_structured_output(
     return result
 
 
+def _make_tool_result_content(
+    agent_id: str, tool_call_id: str, tool_name: str, data: dict[str, Any]
+) -> conversation.ToolResultContent:
+    """Build a ToolResultContent across HA versions.
+
+    HA 2026.10 replaced the `tool_result` dict field with `result`, an
+    `llm.ToolResult` wrapper; older versions only accept `tool_result`.
+    """
+    tool_result_cls = getattr(llm, "ToolResult", None)
+    payload: dict[str, Any] = (
+        {"result": tool_result_cls(data=data)}
+        if tool_result_cls is not None
+        else {"tool_result": data}
+    )
+    return conversation.ToolResultContent(
+        agent_id=agent_id, tool_call_id=tool_call_id, tool_name=tool_name, **payload
+    )
+
+
+def _tool_result_data(content: conversation.ToolResultContent) -> Any:
+    """Return a tool result's data, avoiding HA 2026.10's deprecated accessor."""
+    result = getattr(content, "result", None)
+    if result is not None:
+        return result.data
+    return content.tool_result
+
+
+def _extract_mcp_media_content(
+    result: Any,
+    supported_media_types: Collection[str] = DEFAULT_MCP_MEDIA_TYPES,
+) -> tuple[
+    Any,
+    list[
+        ChatCompletionContentPartImageParam | ChatCompletionContentPartInputAudioParam
+    ],
+]:
+    """Extract standard MCP image and audio blocks for native model input."""
+    if not isinstance(result, dict) or not isinstance(result.get("content"), list):
+        return result, []
+
+    enabled_media_types = frozenset(supported_media_types)
+    media_parts: list[
+        ChatCompletionContentPartImageParam | ChatCompletionContentPartInputAudioParam
+    ] = []
+    serialized_content: list[Any] = []
+    for item in result["content"]:
+        if not isinstance(item, dict) or item.get("type") not in {"audio", "image"}:
+            serialized_content.append(item)
+            continue
+
+        content_type = item["type"]
+        mime_type = item.get("mimeType")
+        data = item.get("data")
+        if content_type == "image" and mime_type == "image/jpg":
+            mime_type = "image/jpeg"
+
+        summary = dict(item)
+        if content_type not in enabled_media_types:
+            summary["media_error"] = {
+                "code": "media_not_enabled",
+                "message": (
+                    "This media type is not enabled for the AI endpoint. The "
+                    "original base64 media data is included in this tool result."
+                ),
+            }
+            serialized_content.append(summary)
+            continue
+        if not isinstance(mime_type, str):
+            summary["media_error"] = {
+                "code": "unsupported_mime_type",
+                "message": (
+                    "The media could not be attached because its MIME type is "
+                    "missing or invalid. The original media data is included."
+                ),
+            }
+            serialized_content.append(summary)
+            continue
+        if content_type == "image":
+            supported = mime_type in _SUPPORTED_IMAGE_MIME_TYPES
+        else:
+            supported = mime_type in _SUPPORTED_AUDIO_MIME_TYPES
+        if not supported:
+            summary["media_error"] = {
+                "code": "unsupported_mime_type",
+                "message": (
+                    "This media type cannot be attached natively. The original "
+                    "base64 media data is included in this tool result."
+                ),
+            }
+            serialized_content.append(summary)
+            continue
+        if not isinstance(data, str):
+            summary["media_error"] = {
+                "code": "missing_data",
+                "message": "The media could not be attached because it has no data.",
+            }
+            serialized_content.append(summary)
+            continue
+        try:
+            base64.b64decode(data, validate=True)
+        except binascii.Error, ValueError:
+            summary["media_error"] = {
+                "code": "invalid_base64_data",
+                "message": (
+                    "The media could not be attached because its data is not valid "
+                    "base64. The original data is included in this tool result."
+                ),
+            }
+            serialized_content.append(summary)
+            continue
+
+        summary.pop("data", None)
+        summary["mimeType"] = mime_type
+        serialized_content.append(summary)
+        if content_type == "image":
+            media_parts.append(
+                ChatCompletionContentPartImageParam(
+                    type="image_url",
+                    image_url={"url": f"data:{mime_type};base64,{data}"},
+                )
+            )
+        else:
+            media_parts.append(
+                ChatCompletionContentPartInputAudioParam(
+                    type="input_audio",
+                    input_audio={
+                        "data": data,
+                        "format": _SUPPORTED_AUDIO_MIME_TYPES[mime_type],
+                    },
+                )
+            )
+
+    if not media_parts and serialized_content == result["content"]:
+        return result, []
+
+    serialized_result = dict(result)
+    serialized_result["content"] = serialized_content
+    return serialized_result, media_parts
+
+
+def _messages_contain_media(messages: list[ChatCompletionMessageParam]) -> bool:
+    """Return whether messages contain native image or audio input data."""
+    for message in messages:
+        content = message.get("content")
+        if not isinstance(content, list):
+            continue
+        if any(
+            isinstance(part, dict) and part.get("type") in {"image_url", "input_audio"}
+            for part in content
+        ):
+            return True
+    return False
+
+
+def _render_extra_body(
+    extra_body_raw: str, hass: HomeAssistant, model: str
+) -> dict[str, Any] | None:
+    """Render the extra_body template option to a dict, or None if unset/invalid.
+
+    extra_body_raw is a Jinja-templatable JSON string (e.g. from the
+    CONF_EXTRA_BODY option); an empty/whitespace-only string means the
+    feature is disabled. A template or JSON error is logged as a warning
+    and treated as unset, rather than failing the conversation turn.
+    """
+    if not extra_body_raw.strip():
+        return None
+
+    try:
+        rendered = template.Template(extra_body_raw, hass).async_render(
+            parse_result=False
+        )
+    except TemplateError as err:
+        _LOGGER.warning("Invalid extra_body template for %s, ignoring: %s", model, err)
+        return None
+
+    if not rendered.strip():
+        return None
+
+    try:
+        parsed: dict[str, Any] = json.loads(rendered)
+        return parsed
+    except json.JSONDecodeError as err:
+        _LOGGER.warning("Invalid extra_body JSON for %s, ignoring: %s", model, err)
+        return None
+
+
+def encode_attachments(
+    chat_content: list[conversation.Content],
+) -> dict[int, list[ChatCompletionContentPartImageParam]]:
+    """Read and base64-encode attachments. BLOCKING - run in an executor.
+
+    Returns a map of {index in chat_content: list of image content parts}.
+    """
+    encoded: dict[int, list[ChatCompletionContentPartImageParam]] = {}
+
+    for index, content in enumerate(chat_content):
+        attachments = getattr(content, "attachments", None)
+        if content.role != "user" or not attachments:
+            continue
+
+        parts: list[ChatCompletionContentPartImageParam] = []
+        for attachment in attachments:
+            file_path = Path(attachment.path)
+            if not file_path.exists():
+                raise HomeAssistantError(
+                    f"Attachment does not exist: {file_path.as_posix()}"
+                )
+
+            mime_type = attachment.mime_type or guess_file_type(file_path)[0]
+            if not mime_type or not mime_type.startswith("image/"):
+                raise HomeAssistantError(
+                    f"Unsupported attachment type {mime_type or 'unknown'} "
+                    f"for {file_path.as_posix()}"
+                )
+            if mime_type == "image/jpg":
+                mime_type = "image/jpeg"
+
+            b64 = base64.b64encode(file_path.read_bytes()).decode("utf-8")
+            parts.append(
+                ChatCompletionContentPartImageParam(
+                    type="image_url",
+                    image_url={"url": f"data:{mime_type};base64,{b64}"},
+                )
+            )
+
+        if parts:
+            encoded[index] = parts
+
+    return encoded
+
+
 def _convert_content_to_param(
     chat_content: list[conversation.Content],
     shorten_tool_call_id: bool = False,
+    attachment_parts: dict[int, list[ChatCompletionContentPartImageParam]]
+    | None = None,
+    tool_media_parts: dict[
+        str,
+        list[
+            ChatCompletionContentPartImageParam
+            | ChatCompletionContentPartInputAudioParam
+        ],
+    ]
+    | None = None,
 ) -> list[ChatCompletionMessageParam]:
     """Convert chat log content to OpenAI message format."""
     messages: list[ChatCompletionMessageParam] = []
+    attachment_parts = attachment_parts or {}
+    tool_media_parts = tool_media_parts or {}
+    pending_tool_media: list[
+        ChatCompletionContentPartTextParam
+        | ChatCompletionContentPartImageParam
+        | ChatCompletionContentPartInputAudioParam
+    ] = []
 
-    for content in chat_content:
+    for index, content in enumerate(chat_content):
+        if content.role != "tool_result" and pending_tool_media:
+            messages.append({"role": "user", "content": pending_tool_media})
+            pending_tool_media = []
+
         if content.role == "system":
             messages.append({"role": "system", "content": content.content})
         elif content.role == "user":
-            messages.append({"role": "user", "content": content.content})
+            if (attachment_image_parts := attachment_parts.get(index)) is None:
+                messages.append({"role": "user", "content": content.content})
+            else:
+                # Multipart form: text first, then one image_url block per
+                # attachment.
+                multipart: list[
+                    ChatCompletionContentPartTextParam
+                    | ChatCompletionContentPartImageParam
+                ] = []
+                if content.content:
+                    multipart.append(
+                        ChatCompletionContentPartTextParam(
+                            type="text", text=content.content
+                        )
+                    )
+                multipart.extend(attachment_image_parts)
+                user_msg: ChatCompletionUserMessageParam = {
+                    "role": "user",
+                    "content": multipart,
+                }
+                messages.append(user_msg)
         elif content.role == "assistant":
             msg: ChatCompletionAssistantMessageParam = {"role": "assistant"}
             if content.content:
                 msg["content"] = content.content
             if content.tool_calls:
-                msg["tool_calls"] = [
-                    {
-                        "id": _shorten_tool_call_id(tool_call.id)
-                        if shorten_tool_call_id
-                        else tool_call.id,
+                serialized_tool_calls: list[Any] = []
+                for tool_call in content.tool_calls:
+                    serialized_tool_call: dict[str, Any] = {
+                        "id": (
+                            _shorten_tool_call_id(tool_call.id)
+                            if shorten_tool_call_id
+                            else tool_call.id
+                        ),
                         "type": "function",
                         "function": {
                             "name": tool_call.tool_name,
                             "arguments": json.dumps(tool_call.tool_args),
                         },
                     }
-                    for tool_call in content.tool_calls
-                ]
+
+                    extra_content = _get_tool_call_extra_content(
+                        content.native, tool_call.id
+                    )
+                    if extra_content is not None:
+                        serialized_tool_call["extra_content"] = extra_content
+
+                    serialized_tool_calls.append(serialized_tool_call)
+
+                msg["tool_calls"] = serialized_tool_calls
             # Some OpenAI-compatible APIs (like Mistral) reject empty tool_calls arrays
             # Remove tool_calls field if it's an empty array to maintain compatibility
             if msg.get("tool_calls") == []:
                 msg.pop("tool_calls", None)
+            # Some OpenAI-compatible APIs (vLLM, SGLang, etc.) reject assistant
+            # messages missing the "content" key entirely; ensure it's always
+            # present, matching the Mistral empty-tool_calls guard above
+            if "content" not in msg:
+                msg["content"] = None
             messages.append(msg)
         elif content.role == "tool_result":
             messages.append(
@@ -193,6 +614,17 @@ def _convert_content_to_param(
                     "content": orjson.dumps(_tool_result_data(content)).decode(),
                 }
             )
+            if media_parts := tool_media_parts.get(content.tool_call_id):
+                pending_tool_media.append(
+                    ChatCompletionContentPartTextParam(
+                        type="text",
+                        text=f"Media returned by tool {content.tool_name}:",
+                    )
+                )
+                pending_tool_media.extend(media_parts)
+
+    if pending_tool_media:
+        messages.append({"role": "user", "content": pending_tool_media})
 
     return messages
 
@@ -217,11 +649,74 @@ class ExtendedOpenAIBaseLLMEntity(Entity):
             model=subentry.data.get(CONF_CHAT_MODEL, DEFAULT_CHAT_MODEL),
             entry_type=dr.DeviceEntryType.SERVICE,
         )
+        # Request parameters the API has rejected, per model, so later
+        # requests skip them instead of failing first
+        self._unsupported_params: dict[str, set[str]] = {}
 
     @property
     def _client(self) -> AsyncClient:
         """Return the OpenAI client."""
-        return self.entry.runtime_data
+        client = self.entry.runtime_data
+        if not isinstance(client, AsyncClient):
+            raise TypeError("An OpenAI entity requires an OpenAI client")
+        return client
+
+    def _get_mcp_function_tools(self) -> list[dict[str, Any]]:
+        """Return the MCP dispatcher when servers are assigned to this agent."""
+        server_ids = self.subentry.data.get(CONF_MCP_SERVERS, []) or []
+        if not server_ids:
+            return []
+        return [build_mcp_function_tool(server_ids)]
+
+    async def _async_get_mcp_agent_context(self, language: str) -> MCPAgentContext:
+        """Build template values and automatic context for assigned MCP services."""
+        server_ids = self.subentry.data.get(CONF_MCP_SERVERS, []) or []
+        if not server_ids:
+            return MCPAgentContext()
+
+        services = MCPServiceManager(self.hass).scope(server_ids).list_loaded()
+        if not services:
+            return MCPAgentContext()
+
+        permanent_tool_messages: list[str] = []
+        for service in services:
+            context = MCPContextRenderer.render_permanent_context(
+                service.config,
+            )
+            if context.content:
+                permanent_tool_messages.append(context.content)
+
+        default_prompt = await async_get_mcp_default_prompt(self.hass, language)
+        return MCPAgentContext(
+            default_prompt=default_prompt,
+            permanent_tools="\n\n".join(permanent_tool_messages),
+            permanent_tool_messages=tuple(permanent_tool_messages),
+        )
+
+    def _mcp_context_messages(
+        self, context: MCPAgentContext
+    ) -> list[ChatCompletionSystemMessageParam]:
+        """Return the separately added MCP system messages for a conversation."""
+        messages: list[ChatCompletionSystemMessageParam] = []
+        if context.default_prompt and self.subentry.data.get(
+            CONF_MCP_AUTO_ADD_DEFAULT_PROMPT,
+            DEFAULT_MCP_AUTO_ADD_DEFAULT_PROMPT,
+        ):
+            messages.append(
+                ChatCompletionSystemMessageParam(
+                    role="system",
+                    content=context.default_prompt,
+                )
+            )
+        if self.subentry.data.get(
+            CONF_MCP_AUTO_ADD_PERMANENT_TOOLS,
+            DEFAULT_MCP_AUTO_ADD_PERMANENT_TOOLS,
+        ):
+            messages.extend(
+                ChatCompletionSystemMessageParam(role="system", content=content)
+                for content in context.permanent_tool_messages
+            )
+        return messages
 
     async def _async_handle_chat_log(
         self,
@@ -231,6 +726,7 @@ class ExtendedOpenAIBaseLLMEntity(Entity):
         llm_context: llm.LLMContext | None = None,
         structure_name: str | None = None,
         structure: vol.Schema | None = None,
+        mcp_context: MCPAgentContext | None = None,
     ) -> None:
         """Generate an answer for the chat log with streaming support."""
         options = self.subentry.data
@@ -245,9 +741,55 @@ class ExtendedOpenAIBaseLLMEntity(Entity):
         )
 
         # Get model-specific configuration
-        model_config = get_model_config(model)
+        model_config = get_model_config(model, self.entry.data.get(CONF_BASE_URL))
 
-        messages = _convert_content_to_param(chat_log.content, shorten_tool_call_id)
+        # Encoding reads attachment files from disk - run in an executor, and
+        # do it once up front since chat_log.content only grows (attachments
+        # already present keep the same index across the tool-calling loop
+        # below).
+        attachment_parts = await self.hass.async_add_executor_job(
+            encode_attachments, chat_log.content
+        )
+
+        language = (
+            llm_context.language
+            if llm_context is not None and llm_context.language is not None
+            else self.hass.config.language
+        )
+        if mcp_context is None:
+            mcp_context = await self._async_get_mcp_agent_context(language)
+
+        converted_messages = _convert_content_to_param(
+            chat_log.content, shorten_tool_call_id, attachment_parts
+        )
+        permanent_tools_placement = self.subentry.data.get(
+            CONF_MCP_PERMANENT_TOOLS_PLACEMENT
+        )
+        default_prompt_placement = self.subentry.data.get(
+            CONF_MCP_DEFAULT_PROMPT_PLACEMENT
+        )
+        if permanent_tools_placement is None and default_prompt_placement is None:
+            mcp_context_messages = self._mcp_context_messages(mcp_context)
+            messages: list[ChatCompletionMessageParam] = [
+                *mcp_context_messages,
+                *converted_messages,
+            ]
+        else:
+            mcp_context_messages = []
+            _place_mcp_agent_context(
+                converted_messages,
+                mcp_context,
+                permanent_tools_placement or DEFAULT_MCP_PERMANENT_TOOLS_PLACEMENT,
+                default_prompt_placement or DEFAULT_MCP_DEFAULT_PROMPT_PLACEMENT,
+            )
+            messages = converted_messages
+        tool_media_parts: dict[
+            str,
+            list[
+                ChatCompletionContentPartImageParam
+                | ChatCompletionContentPartInputAudioParam
+            ],
+        ] = {}
 
         # Build functions list from custom functions
         tools: list[ChatCompletionToolParam] = [
@@ -294,22 +836,16 @@ class ExtendedOpenAIBaseLLMEntity(Entity):
                 CONF_SERVICE_TIER, DEFAULT_SERVICE_TIER
             )
 
-        # Add extra_body if configured — passthrough for OpenAI-compatible
+        # Add extra_body if configured - passthrough for OpenAI-compatible
         # backends that accept extra request-body fields (ollama, llama.cpp,
         # vLLM, LM Studio, etc.). E.g. {"chat_template_kwargs":
         # {"enable_thinking": false}} to disable Qwen3 reasoning, or
-        # {"cache_prompt": true} for llama.cpp prompt caching. Value is a
-        # Jinja-templatable JSON string; empty string disables.
-        extra_body_raw = options.get(CONF_EXTRA_BODY, DEFAULT_EXTRA_BODY) or ""
-        if extra_body_raw.strip():
-            try:
-                rendered = template.Template(extra_body_raw, self.hass).async_render(
-                    parse_result=False
-                )
-                if rendered.strip():
-                    api_kwargs["extra_body"] = json.loads(rendered)
-            except (TemplateError, json.JSONDecodeError) as err:
-                _LOGGER.warning("Invalid extra_body for %s, ignoring: %s", model, err)
+        # {"cache_prompt": true} for llama.cpp prompt caching.
+        extra_body = _render_extra_body(
+            options.get(CONF_EXTRA_BODY, DEFAULT_EXTRA_BODY) or "", self.hass, model
+        )
+        if extra_body is not None:
+            api_kwargs["extra_body"] = extra_body
 
         # Add structured output format if provided
         if structure is not None:
@@ -335,9 +871,18 @@ class ExtendedOpenAIBaseLLMEntity(Entity):
             if tools and 0 <= max_function_calls <= n_requests:
                 tool_kwargs["tool_choice"] = "none"
 
-            _LOGGER.info("Prompt for %s: %s", model, json.dumps(messages))
+            if _messages_contain_media(messages):
+                _LOGGER.info(
+                    "Prompt for %s contains %s messages; media data omitted",
+                    model,
+                    len(messages),
+                )
+            else:
+                _LOGGER.info("Prompt for %s: %s", model, json.dumps(messages))
 
-            stream = await self._client.chat.completions.create(
+            stream = await async_create_chat_completion(
+                self._client,
+                self._unsupported_params.setdefault(model, set()),
                 messages=messages,
                 **api_kwargs,
                 **tool_kwargs,
@@ -372,7 +917,7 @@ class ExtendedOpenAIBaseLLMEntity(Entity):
                 if function_tool is None:
                     raise FunctionNotFound(tool_input.tool_name)
 
-                tool_result_content = await self._execute_function_tool(
+                tool_result_content, media_parts = await self._execute_function_tool(
                     function_tool,
                     tool_input,
                     llm_context,
@@ -380,9 +925,26 @@ class ExtendedOpenAIBaseLLMEntity(Entity):
                 )
 
                 chat_log.async_add_assistant_content_without_tools(tool_result_content)
+                if media_parts:
+                    tool_media_parts[tool_input.id] = media_parts
 
             # Update messages for next iteration
-            messages = _convert_content_to_param(chat_log.content, shorten_tool_call_id)
+            converted_messages = _convert_content_to_param(
+                chat_log.content,
+                shorten_tool_call_id,
+                attachment_parts,
+                tool_media_parts,
+            )
+            if permanent_tools_placement is None and default_prompt_placement is None:
+                messages = [*mcp_context_messages, *converted_messages]
+            else:
+                _place_mcp_agent_context(
+                    converted_messages,
+                    mcp_context,
+                    permanent_tools_placement or DEFAULT_MCP_PERMANENT_TOOLS_PLACEMENT,
+                    default_prompt_placement or DEFAULT_MCP_DEFAULT_PROMPT_PLACEMENT,
+                )
+                messages = converted_messages
 
             # Check if we need to continue (if there are pending tool results)
             if not chat_log.unresponded_tool_results:
@@ -397,6 +959,12 @@ class ExtendedOpenAIBaseLLMEntity(Entity):
     ]:
         """Transform OpenAI stream to Home Assistant format."""
         current_tool_calls: dict[int, dict[str, Any]] = {}
+        # Collect provider metadata across the whole response and attach it
+        # once. HA only allows AssistantContent.native to be set a single time
+        # per message; yielding native on every tool_calls finish_reason would
+        # raise RuntimeError on loosely compatible servers that emit that
+        # finish reason more than once.
+        tool_call_extra_content_by_id: dict[str, dict[str, Any]] = {}
         first_chunk = True
 
         async for chunk in result:
@@ -450,6 +1018,13 @@ class ExtendedOpenAIBaseLLMEntity(Entity):
                             "arguments": "",
                         }
 
+                    if tool_call_delta.id:
+                        current_tool_calls[idx]["id"] = tool_call_delta.id
+
+                    extra_content = _extract_extra_content(tool_call_delta)
+                    if extra_content is not None:
+                        current_tool_calls[idx]["extra_content"] = extra_content
+
                     if tool_call_delta.function:
                         if tool_call_delta.function.name:
                             current_tool_calls[idx]["name"] = (
@@ -469,6 +1044,11 @@ class ExtendedOpenAIBaseLLMEntity(Entity):
                         args = json.loads(tool_call["arguments"])
                     except json.JSONDecodeError as err:
                         raise ParseArgumentsFailed(tool_call["arguments"]) from err
+
+                    extra_content = tool_call.get("extra_content")
+                    if tool_call["id"] and extra_content is not None:
+                        tool_call_extra_content_by_id[tool_call["id"]] = extra_content
+
                     tool_calls_list.append(
                         llm.ToolInput(
                             id=tool_call["id"],
@@ -488,13 +1068,26 @@ class ExtendedOpenAIBaseLLMEntity(Entity):
             if choice.finish_reason == "stop":
                 break
 
+        if not first_chunk and tool_call_extra_content_by_id:
+            yield {
+                "native": {
+                    _NATIVE_TOOL_CALL_EXTRA_CONTENT_KEY: tool_call_extra_content_by_id
+                }
+            }
+
     async def _execute_function_tool(
         self,
         function_tool: dict[str, Any],
         tool_input: llm.ToolInput,
         llm_context: llm.LLMContext | None,
         exposed_entities: list[dict[str, Any]],
-    ) -> conversation.ToolResultContent:
+    ) -> tuple[
+        conversation.ToolResultContent,
+        list[
+            ChatCompletionContentPartImageParam
+            | ChatCompletionContentPartInputAudioParam
+        ],
+    ]:
         """Execute a custom function."""
         arguments: dict[str, Any] = tool_input.tool_args
         function_config = function_tool["function"]
@@ -522,11 +1115,24 @@ class ExtendedOpenAIBaseLLMEntity(Entity):
                 self.hass, function_config, arguments, llm_context, exposed_entities
             )
 
-        return _make_tool_result_content(
-            agent_id=self.entity_id,
-            tool_call_id=tool_input.id,
-            tool_name=tool_input.tool_name,
-            data={"result": str(result)},
+        media_parts: list[
+            ChatCompletionContentPartImageParam
+            | ChatCompletionContentPartInputAudioParam
+        ] = []
+        if function_config["type"] == "mcp":
+            result, media_parts = _extract_mcp_media_content(
+                result,
+                self.entry.data.get(CONF_MCP_MEDIA_TYPES, DEFAULT_MCP_MEDIA_TYPES),
+            )
+
+        return (
+            _make_tool_result_content(
+                agent_id=self.entity_id,
+                tool_call_id=tool_input.id,
+                tool_name=tool_input.tool_name,
+                data={"result": str(result)},
+            ),
+            media_parts,
         )
 
     def should_run_in_background(self, arguments: dict[str, Any]) -> bool:

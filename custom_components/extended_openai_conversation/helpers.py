@@ -5,12 +5,14 @@ from __future__ import annotations
 from functools import partial
 import logging
 import re
-from typing import Any
+from typing import Any, cast
+from urllib.parse import urlparse
 
-from openai import AsyncAzureOpenAI, AsyncClient, AsyncOpenAI
+from openai import AsyncAzureOpenAI, AsyncClient, AsyncOpenAI, BadRequestError
 
 from homeassistant.components import conversation
 from homeassistant.components.homeassistant.exposed_entities import async_should_expose
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.httpx_client import (
@@ -18,34 +20,70 @@ from homeassistant.helpers.httpx_client import (
     get_async_client,
 )
 from homeassistant.helpers.template import Template
+from homeassistant.helpers.translation import async_get_translations
 
 from .const import (
+    ALTERNATE_REQUEST_PARAMS,
+    CONF_SERVICE_TYPE,
     DEFAULT_FOLLOW_REDIRECTS,
     DEFAULT_MODEL_CONFIG,
-    DEFAULT_TOKEN_PARAM,
+    DEFAULT_SERVICE_TYPE,
+    DOMAIN,
     MODEL_CONFIG_PATTERNS,
-    MODEL_TOKEN_PARAMETER_SUPPORT,
+    OPENAI_API_HOST,
+    OPENAI_DEFAULT_MODEL_CONFIG,
+    OPTIONAL_REQUEST_PARAMS,
+    REASONING_EFFORT_NONE,
+    REASONING_EFFORT_WITH_TOOLS,
+    UNSUPPORTED_PARAM_ERROR_CODES,
 )
+from .mcp_client import DEFAULT_MCP_PROMPT
 
 _LOGGER = logging.getLogger(__name__)
 
 
 AZURE_DOMAIN_PATTERN = r"\.(openai\.azure\.com|azure-api\.net|services\.ai\.azure\.com)"
+MCP_DEFAULT_PROMPT_TRANSLATION_KEY = (
+    f"component.{DOMAIN}.config.step.mcp_default_prompt.description"
+)
 
 
-def get_model_config(model: str) -> dict[str, bool]:
-    """Get model-specific parameter configuration."""
+async def async_get_mcp_default_prompt(hass: HomeAssistant, language: str) -> str:
+    """Return localized model guidance for the MCP dispatcher."""
+    translations = await async_get_translations(
+        hass,
+        language,
+        "config",
+        integrations={DOMAIN},
+    )
+    return translations.get(MCP_DEFAULT_PROMPT_TRANSLATION_KEY, DEFAULT_MCP_PROMPT)
+
+
+def get_service_type(entry: ConfigEntry) -> str:
+    """Return an entry's service type, defaulting legacy entries to AI."""
+    service_type: str = entry.data.get(CONF_SERVICE_TYPE, DEFAULT_SERVICE_TYPE)
+    return service_type if isinstance(service_type, str) else DEFAULT_SERVICE_TYPE
+
+
+def get_model_config(model: str, base_url: str | None = None) -> dict[str, bool]:
+    """Get model-specific parameter configuration.
+
+    A base_url of None means the default OpenAI endpoint.
+    """
     # Check patterns in order; first match wins
     for entry in MODEL_CONFIG_PATTERNS:
         pattern = str(entry["pattern"])
         entry_config = entry["config"]
-        if re.match(pattern, model, re.IGNORECASE):
+        if re.search(pattern, model, re.IGNORECASE):
             # Type assertion since we know the structure from MODEL_CONFIG_PATTERNS
             return (
                 dict(entry_config)
                 if isinstance(entry_config, dict)
                 else DEFAULT_MODEL_CONFIG
             )
+
+    if is_openai_url(base_url):
+        return OPENAI_DEFAULT_MODEL_CONFIG
 
     # Default configuration for standard models (gpt-4, gpt-4o, etc.)
     return DEFAULT_MODEL_CONFIG
@@ -84,19 +122,15 @@ def is_azure_url(base_url: str | None) -> bool:
     return bool(base_url and re.search(AZURE_DOMAIN_PATTERN, base_url))
 
 
-def get_token_param_for_model(model: str) -> str:
-    """Return the token parameter name for a model."""
-    model_lower = model.lower()
-    for entry in MODEL_TOKEN_PARAMETER_SUPPORT:
-        if re.search(entry["pattern"], model_lower):
-            return entry["token_param"]
-    return DEFAULT_TOKEN_PARAM
+def is_openai_url(base_url: str | None) -> bool:
+    """Check if the base URL is OpenAI's own API (None means the default)."""
+    return base_url is None or urlparse(base_url).hostname == OPENAI_API_HOST
 
 
 def convert_to_template(
     settings: Any,
+    hass: HomeAssistant,
     template_keys: list[str] | None = None,
-    hass: HomeAssistant | None = None,
 ) -> None:
     if template_keys is None:
         template_keys = ["data", "event_data", "target", "service"]
@@ -131,6 +165,11 @@ def _convert_to_template(
             _convert_to_template(setting, template_keys, hass, parents)
 
 
+def _preload_openai_chat_resources(client: AsyncClient) -> None:
+    """Initialize lazily imported OpenAI chat resources off the event loop."""
+    _ = client.chat.completions
+
+
 async def get_authenticated_client(
     hass: HomeAssistant,
     api_key: str,
@@ -156,23 +195,105 @@ async def get_authenticated_client(
             azure_endpoint=base_url,
             api_version=api_version,
             organization=organization,
-            http_client=http_client,
+            # Legacy HTTPX clients are supported at runtime only.
+            http_client=cast(Any, http_client),
         )
     else:
         client = AsyncOpenAI(
             api_key=api_key,
             base_url=base_url,
             organization=organization,
-            http_client=http_client,
+            # Legacy HTTPX clients are supported at runtime only.
+            http_client=cast(Any, http_client),
         )
+
+    await hass.async_add_executor_job(_preload_openai_chat_resources, client)
 
     if skip_authentication:
         return client
 
+    await async_check_openai_connection(hass, client)
+    return client
+
+
+async def async_check_openai_connection(
+    hass: HomeAssistant, client: AsyncClient
+) -> None:
+    """Contact the OpenAI-compatible models endpoint."""
     response = await hass.async_add_executor_job(
         partial(client.models.list, timeout=10)
     )
 
     async for _ in response:
         break
-    return client
+
+
+def _remove_unsupported_param(
+    kwargs: dict[str, Any], param: str, unsupported_params: set[str]
+) -> None:
+    """Drop a rejected parameter, moving its value to the alternate if allowed."""
+    value = kwargs.pop(param)
+    alternate = ALTERNATE_REQUEST_PARAMS.get(param)
+    if alternate and alternate not in unsupported_params and alternate not in kwargs:
+        kwargs[alternate] = value
+
+
+def _disable_reasoning_with_tools(kwargs: dict[str, Any]) -> None:
+    """Set reasoning_effort to none on a request that sends tools."""
+    if "tools" in kwargs and "reasoning_effort" in kwargs:
+        kwargs["reasoning_effort"] = REASONING_EFFORT_NONE
+
+
+async def async_create_chat_completion(
+    client: AsyncClient, unsupported_params: set[str], **kwargs: Any
+) -> Any:
+    """Create a chat completion, retrying without parameters the model rejects.
+
+    Newer OpenAI models reject parameters older ones accepted (max_tokens,
+    temperature, top_p, ...) with a 400 naming the parameter. Rather than
+    tracking every model's quirks, drop (or swap) the named parameter and
+    retry. Rejections are recorded in unsupported_params so callers can share
+    them across requests and skip the failing round trip next time.
+    """
+    for known in unsupported_params:
+        if known in kwargs:
+            _remove_unsupported_param(kwargs, known, unsupported_params)
+    if REASONING_EFFORT_WITH_TOOLS in unsupported_params:
+        _disable_reasoning_with_tools(kwargs)
+
+    while True:
+        try:
+            return await client.chat.completions.create(**kwargs)
+        except BadRequestError as err:
+            param = err.param
+            # Some models only allow reasoning_effort "none" when tools are
+            # sent; the error has no code, so match on the param and context
+            if (
+                param == "reasoning_effort"
+                and "tools" in kwargs
+                and kwargs.get(param, REASONING_EFFORT_NONE) != REASONING_EFFORT_NONE
+            ):
+                _LOGGER.warning(
+                    "Model %s does not support reasoning_effort with tools, "
+                    "retrying with '%s': %s",
+                    kwargs.get("model"),
+                    REASONING_EFFORT_NONE,
+                    err.message,
+                )
+                unsupported_params.add(REASONING_EFFORT_WITH_TOOLS)
+                _disable_reasoning_with_tools(kwargs)
+                continue
+            if (
+                err.code not in UNSUPPORTED_PARAM_ERROR_CODES
+                or param not in OPTIONAL_REQUEST_PARAMS
+                or param not in kwargs
+            ):
+                raise
+            _LOGGER.warning(
+                "Model %s does not support '%s', retrying without it: %s",
+                kwargs.get("model"),
+                param,
+                err.message,
+            )
+            unsupported_params.add(param)
+            _remove_unsupported_param(kwargs, param, unsupported_params)

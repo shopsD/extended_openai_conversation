@@ -5,7 +5,7 @@
 # Component dependencies installed dynamically from HA core:
 # - openai_conversation: openai
 # - conversation: hassil, home-assistant-intents
-# - rest: xmltodict
+# - rest: jsonpath-python, xmltodict
 # - scrape: beautifulsoup4, lxml
 
 # Testing frameworks
@@ -13,12 +13,17 @@ pytest>=8.0.0
 pytest-asyncio>=0.23.0
 pytest-cov>=4.1.0
 pytest-timeout>=2.2.0
-pytest-homeassistant-custom-component>=0.12.0
 
 # Schema validation
-voluptuous>=0.13.0
-# Not provided by HA core since 2026.9 (core switched to probatio.to_openapi)
-voluptuous-openapi>=0.4.1
+probatio>=0.11.4
+
+# Integration runtime dependencies needed during test collection
+mcp>=2.3.0
+regex>=2024.11.6
+
+# ai_task -> camera -> img_util imports this at module load time (not an
+# extra/optional import), needed for our ai_task.py tests to even collect
+PyTurboJPEG>=1.8.3
 
 # YAML parsing
 PyYAML>=6.0
