@@ -6,10 +6,12 @@ from typing import Any
 
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import ExtendedOpenAIConfigEntry
 from .activity import AgentActivity
+from .const import DOMAIN
 from .runtime import OpenAIServiceRuntime
 
 
@@ -47,10 +49,9 @@ class AgentActivitySensor(SensorEntity):
     def __init__(self, subentry_id: str, title: str, activity: AgentActivity) -> None:
         """Initialize the activity sensor."""
         self._attr_unique_id = f"{subentry_id}_activity"
-        self._attr_device_info = {
-            "identifiers": {("extended_openai_conversation", subentry_id)},
-            "name": title,
-        }
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, subentry_id)}, name=title
+        )
         self._activity = activity
 
     async def async_added_to_hass(self) -> None:
