@@ -25,6 +25,12 @@ from custom_components.extended_openai_conversation.services import async_setup_
 from homeassistant.exceptions import HomeAssistantError
 
 
+async def _run_tracked(entity, chat):
+    """Run a model call within the same tracking used by agent entry points."""
+    with entity._track_turn(chat):
+        await entity._async_handle_chat_log(chat, [], [])
+
+
 async def test_cancel_targets_only_one_conversation():
     """Cancelling one conversation does not affect another."""
     first = asyncio.create_task(asyncio.Event().wait())
@@ -51,6 +57,53 @@ async def test_cannot_cancel_compacting_conversation():
     assert not task.done()
     task.cancel()
     await asyncio.gather(task, return_exceptions=True)
+
+
+async def test_reasoning_chunks_are_batched_and_published(monkeypatch):
+    """Many streamed chunks result in one live update without losing text."""
+    monkeypatch.setattr(
+        "custom_components.extended_openai_conversation.activity._REASONING_UPDATE_INTERVAL",
+        0.01,
+    )
+    task = asyncio.current_task()
+    assert task is not None
+    turn = ActiveTurn(task)
+    activity = AgentActivity(conversations={"first": turn})
+    updated = asyncio.Event()
+    listener = MagicMock(side_effect=updated.set)
+    activity.listeners.add(listener)
+    for chunk in ("one", " ", "two"):
+        activity.queue_reasoning(turn, chunk)
+    assert turn.reasoning == ""
+    assert listener.call_count == 0
+    await asyncio.wait_for(updated.wait(), timeout=1)
+    assert turn.reasoning == "one two"
+    assert listener.call_count == 1
+    assert not turn.pending_reasoning
+
+
+async def test_cancellation_flushes_reasoning_to_history():
+    """A cancelled turn retains buffered reasoning even before the timer fires."""
+    runtime = OpenAIServiceRuntime(client=MagicMock())
+    entity = ExtendedOpenAIBaseLLMEntity(
+        MagicMock(runtime_data=runtime), MagicMock(subentry_id="agent", data={})
+    )
+    entity.entity_id = "conversation.test"
+    ready = asyncio.Event()
+
+    async def wait_for_cancel(*args, **kwargs):
+        entity._set_current_activity("thinking", reasoning="buffered")
+        ready.set()
+        await asyncio.Event().wait()
+
+    entity._async_handle_chat_log = AsyncMock(side_effect=wait_for_cancel)
+    task = asyncio.create_task(_run_tracked(entity, MagicMock(conversation_id="first")))
+    await ready.wait()
+    activity = runtime.activities.agent("agent")
+    activity.cancel("first")
+    await asyncio.gather(task, return_exceptions=True)
+    assert activity.history[-1]["reasoning"] == "buffered"
+    assert activity._reasoning_timer is None
 
 
 async def test_sensor_exposes_unrecorded_active_conversations():
@@ -82,9 +135,9 @@ async def test_action_cancels_only_requested_agent_turn(hass):
         ready.set()
         await asyncio.Event().wait()
 
-    entity._async_handle_chat_log_impl = AsyncMock(side_effect=wait_for_cancel)
+    entity._async_handle_chat_log = AsyncMock(side_effect=wait_for_cancel)
     chat = MagicMock(conversation_id="conversation-1")
-    task = asyncio.create_task(entity._async_handle_chat_log(chat, [], []))
+    task = asyncio.create_task(_run_tracked(entity, chat))
     await ready.wait()
     hass.config_entries.async_entries.return_value = [entry]
     await async_setup_services(hass, {})
@@ -114,9 +167,9 @@ async def test_turn_history_is_bounded_per_agent():
     async def complete(*args, **kwargs):
         entity._set_current_activity("thinking", reasoning="some reasoning")
 
-    entity._async_handle_chat_log_impl = AsyncMock(side_effect=complete)
-    await entity._async_handle_chat_log(MagicMock(conversation_id="first"), [], [])
-    await entity._async_handle_chat_log(MagicMock(conversation_id="second"), [], [])
+    entity._async_handle_chat_log = AsyncMock(side_effect=complete)
+    await _run_tracked(entity, MagicMock(conversation_id="first"))
+    await _run_tracked(entity, MagicMock(conversation_id="second"))
     activity = runtime.activities.agent("agent")
     assert activity.history == [
         {
@@ -135,9 +188,9 @@ async def test_failed_turn_sets_error_and_cleans_up():
         MagicMock(runtime_data=runtime), MagicMock(subentry_id="agent", data={})
     )
     entity.entity_id = "conversation.test"
-    entity._async_handle_chat_log_impl = AsyncMock(side_effect=ValueError("failed"))
+    entity._async_handle_chat_log = AsyncMock(side_effect=ValueError("failed"))
     with pytest.raises(ValueError, match="failed"):
-        await entity._async_handle_chat_log(MagicMock(conversation_id="first"), [], [])
+        await _run_tracked(entity, MagicMock(conversation_id="first"))
     activity = runtime.activities.agent("agent")
     assert activity.last_state == "error"
     assert not activity.conversations
@@ -172,6 +225,7 @@ async def test_streaming_reasoning_is_recorded_for_current_turn(field):
 
     stream_result = entity._transform_stream(MagicMock(content=[]), stream())
     assert [part async for part in stream_result] == [{"role": "assistant"}]
+    activity.flush_reasoning()
     assert activity.conversations["first"].reasoning == "thinking"
 
 
@@ -242,15 +296,15 @@ async def test_task_response_validation_failure_is_recorded():
     assert activity.history[-1]["outcome"] == "error"
 
 
-async def test_nested_tracking_retains_one_turn_and_reports_handled_error():
-    """Nested model calls do not end the outer turn or hide handled errors."""
+async def test_outer_tracking_retains_one_turn_and_reports_handled_error():
+    """Model calls do not end the outer turn or hide handled errors."""
     runtime = OpenAIServiceRuntime(client=MagicMock())
     entity = ExtendedOpenAIBaseLLMEntity(
         MagicMock(runtime_data=runtime), MagicMock(subentry_id="agent", data={})
     )
     entity.entity_id = "conversation.test"
     chat = MagicMock(conversation_id="conversation-1")
-    entity._async_handle_chat_log_impl = AsyncMock()
+    entity._async_handle_chat_log = AsyncMock()
     activity = runtime.activities.agent("agent")
     with entity._track_turn(chat):
         await entity._async_handle_chat_log(chat, [], [])
