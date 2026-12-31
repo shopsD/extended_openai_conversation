@@ -9,6 +9,7 @@ import pytest
 from custom_components.extended_openai_conversation.const import (
     CONF_CANCEL_ACTIVE_CONVERSATION,
     CONF_FUNCTION_TOOLS,
+    EVENT_CONVERSATION_FINISHED,
     INTERNAL_FUNCTION_NAMES,
 )
 from custom_components.extended_openai_conversation.conversation import (
@@ -202,6 +203,45 @@ async def test_new_turn_does_not_cancel_when_disabled():
 
     assert first_cancelled is False
     assert entity._active_conversation_tasks == {}
+
+
+async def test_finished_event_excludes_system_prompt():
+    """The finished event carries the dialogue but not the system prompt."""
+    from homeassistant.components import conversation
+
+    entity = ExtendedOpenAIAgentEntity(
+        MagicMock(), _mock_subentry("conversation", "sub_1")
+    )
+    entity.hass = MagicMock()
+    chat_log = MagicMock(
+        content=[
+            conversation.SystemContent(content=""),
+            conversation.UserContent(content="Hi"),
+        ]
+    )
+
+    async def answer(log, **_kwargs):
+        assert log.content[0].content == "Rendered prompt"
+        log.content.append(
+            conversation.AssistantContent(agent_id="sub_1", content="Hello")
+        )
+
+    with (
+        patch.object(entity, "_get_exposed_entities", return_value=[]),
+        patch.object(entity, "_get_function_tools", return_value=[]),
+        patch.object(entity, "_async_get_mcp_agent_context", new=AsyncMock()),
+        patch.object(entity, "_build_system_prompt", return_value="Rendered prompt"),
+        patch.object(entity, "_async_handle_chat_log", side_effect=answer),
+    ):
+        await entity._async_handle_message(MagicMock(language="en"), chat_log)
+
+    entity.hass.bus.async_fire.assert_called_once()
+    event_type, event_data = entity.hass.bus.async_fire.call_args.args
+    assert event_type == EVENT_CONVERSATION_FINISHED
+    assert [(m["role"], m["content"]) for m in event_data["messages"]] == [
+        ("user", "Hi"),
+        ("assistant", "Hello"),
+    ]
 
 
 def test_get_function_tools_returns_default_when_unconfigured():
