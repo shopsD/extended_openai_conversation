@@ -560,6 +560,15 @@ async def _async_clear_agent_memories(
         await runtime.embedding_memory.async_clear_temporary(agent_id)
 
 
+def _add_activity_history_schema(schema: dict[Any, Any]) -> None:
+    """Add the shared activity history setting for both agent types."""
+    schema[
+        vol.Optional(
+            CONF_ACTIVITY_HISTORY_TURNS, default=DEFAULT_ACTIVITY_HISTORY_TURNS
+        )
+    ] = NumberSelector(NumberSelectorConfig(min=0, step=1))
+
+
 def _add_tool_result_pagination_schema(schema: dict[Any, Any]) -> None:
     """Use the same advanced settings for conversation and task agents."""
     schema.update(
@@ -2611,11 +2620,8 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
             chat_model, self._get_entry().data.get(CONF_BASE_URL)
         )
 
-        schema: dict[Any, Any] = {
-            vol.Optional(
-                CONF_ACTIVITY_HISTORY_TURNS, default=DEFAULT_ACTIVITY_HISTORY_TURNS
-            ): NumberSelector(NumberSelectorConfig(min=0, step=1))
-        }
+        schema: dict[Any, Any] = {}
+        _add_activity_history_schema(schema)
 
         # Add top_p if supported
         if model_config["supports_top_p"]:
@@ -3221,11 +3227,8 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
             chat_model, self._get_entry().data.get(CONF_BASE_URL)
         )
 
-        schema: dict[Any, Any] = {
-            vol.Optional(
-                CONF_ACTIVITY_HISTORY_TURNS, default=DEFAULT_ACTIVITY_HISTORY_TURNS
-            ): NumberSelector(NumberSelectorConfig(min=0, step=1))
-        }
+        schema: dict[Any, Any] = {}
+        _add_activity_history_schema(schema)
 
         # Add top_p if supported
         if model_config["supports_top_p"]:
