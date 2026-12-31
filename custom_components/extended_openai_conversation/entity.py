@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 import base64
 import binascii
-from collections.abc import AsyncGenerator, Collection, Mapping
+from collections.abc import AsyncGenerator, Collection, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 import json
 import logging
@@ -38,7 +39,9 @@ from homeassistant.helpers import device_registry as dr, llm, template
 from homeassistant.helpers.entity import Entity
 from homeassistant.util import slugify
 
+from .activity import ActiveTurn
 from .const import (
+    CONF_ACTIVITY_HISTORY_TURNS,
     CONF_BASE_URL,
     CONF_CHAT_MODEL,
     CONF_CONTEXT_COMPACTION_RECENT_TURNS,
@@ -68,6 +71,7 @@ from .const import (
     CONF_TOP_P,
     CONTEXT_MANAGEMENT_FUNCTION_NAMES,
     CONTEXT_PRESERVATION_METHOD_EMBEDDINGS,
+    DEFAULT_ACTIVITY_HISTORY_TURNS,
     DEFAULT_CHAT_MODEL,
     DEFAULT_CONTEXT_COMPACTION_RECENT_TURNS,
     DEFAULT_CONTEXT_RECALL_MAX_TOKENS,
@@ -993,6 +997,84 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             )
         return messages
 
+    @contextmanager
+    def _track_turn(self, chat_log: conversation.ChatLog) -> Iterator[None]:
+        """Track a complete conversation or AI Task turn."""
+        runtime = self.entry.runtime_data
+        task = asyncio.current_task()
+        conversation_id = chat_log.conversation_id
+        if (
+            not isinstance(runtime, OpenAIServiceRuntime)
+            or task is None
+            or not isinstance(conversation_id, str)
+            or not conversation_id
+        ):
+            yield
+            return
+        activity = runtime.activities.agent(self.subentry.subentry_id)
+        if conversation_id in activity.conversations:
+            raise HomeAssistantError("A turn is already active for this conversation")
+        activity.entity_id = self.entity_id
+        turn = ActiveTurn(task)
+        activity.last_state = "idle"
+        activity.conversations[conversation_id] = turn
+        activity.notify()
+        outcome = "completed"
+        try:
+            yield
+        except asyncio.CancelledError:
+            outcome = "cancelled"
+            raise
+        except Exception:
+            outcome = "error"
+            activity.last_state = "error"
+            raise
+        finally:
+            if activity.conversations.get(conversation_id) is turn:
+                activity.flush_reasoning(notify=False)
+                del activity.conversations[conversation_id]
+                if outcome == "completed" and turn.activity == "error":
+                    outcome = "error"
+                    activity.last_state = "error"
+                limit = int(
+                    self.subentry.data.get(
+                        CONF_ACTIVITY_HISTORY_TURNS, DEFAULT_ACTIVITY_HISTORY_TURNS
+                    )
+                )
+                if limit > 0:
+                    activity.history.append(
+                        {
+                            "conversation_id": conversation_id,
+                            "outcome": outcome,
+                            "reasoning": turn.reasoning,
+                        }
+                    )
+                    del activity.history[:-limit]
+                else:
+                    activity.history.clear()
+                activity.notify()
+
+    def _set_current_activity(
+        self, state: str, function: str | None = None, reasoning: str = ""
+    ) -> None:
+        """Update only the activity belonging to the current asyncio task."""
+        runtime = self.entry.runtime_data
+        if not isinstance(runtime, OpenAIServiceRuntime):
+            return
+        activity = runtime.activities.agent(self.subentry.subentry_id)
+        task = asyncio.current_task()
+        for turn in activity.conversations.values():
+            if turn.task is task:
+                changed = turn.activity != state or turn.function != function
+                turn.activity = state
+                turn.function = function
+                if reasoning:
+                    activity.queue_reasoning(turn, reasoning)
+                if changed:
+                    activity.flush_reasoning(notify=False)
+                    activity.notify()
+                return
+
     async def _async_handle_chat_log(
         self,
         chat_log: conversation.ChatLog,
@@ -1084,6 +1166,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             runtime.recall_snapshots.advance_turn(self.subentry.subentry_id)
             runtime.tool_snapshots.advance_turn(self.subentry.subentry_id)
 
+        self._set_current_activity("recalling")
         (
             recalled_memories,
             close_recalled_memories,
@@ -1345,6 +1428,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                     messages = await _build_request_messages()
                     continue
 
+                self._set_current_activity("compacting")
                 history_changed = await self._truncate_message_history(
                     chat_log,
                     _RequestTokenUsage(
@@ -1402,6 +1486,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             else:
                 _LOGGER.info("Prompt for %s: %s", model, json.dumps(messages))
 
+            self._set_current_activity("thinking")
             stream = await async_create_chat_completion(
                 self._client,
                 self._unsupported_params.setdefault(model, set()),
@@ -1440,6 +1525,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 and (recall_result is None or recall_result["total_pages"] <= 1)
             )
             for tool_input in pending_tool_calls:
+                self._set_current_activity("executing", tool_input.tool_name)
                 error_reporting = self.subentry.data.get(
                     CONF_TOOL_ERROR_REPORTING, DEFAULT_TOOL_ERROR_REPORTING
                 )
@@ -1538,6 +1624,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
         if token_usage.total_tokens > options.get(
             CONF_CONTEXT_THRESHOLD, DEFAULT_CONTEXT_THRESHOLD
         ):
+            self._set_current_activity("compacting")
             await self._truncate_message_history(
                 chat_log, token_usage, language=language
             )
@@ -1592,7 +1679,19 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             choice = chunk.choices[0]
             delta = choice.delta
 
+            reasoning = next(
+                (
+                    value
+                    for name in ("reasoning_content", "reasoning", "thinking_content")
+                    if isinstance(value := getattr(delta, name, None), str) and value
+                ),
+                None,
+            )
+            if isinstance(reasoning, str) and reasoning:
+                self._set_current_activity("thinking", reasoning=reasoning)
+
             if delta.content:
+                self._set_current_activity("responding")
                 # Ensure content is a string (Mistral might return unexpected types)
                 content_value = delta.content
                 if not isinstance(content_value, str):
