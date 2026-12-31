@@ -997,31 +997,9 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             )
         return messages
 
-    async def _async_handle_chat_log(
-        self,
-        chat_log: conversation.ChatLog,
-        function_tools: list[dict[str, Any]],
-        exposed_entities: list[dict[str, Any]],
-        llm_context: llm.LLMContext | None = None,
-        structure_name: str | None = None,
-        structure: vol.Schema | None = None,
-        mcp_context: MCPAgentContext | None = None,
-    ) -> None:
-        """Generate an answer while tracking the active turn."""
-        with self._track_turn(chat_log):
-            await self._async_handle_chat_log_impl(
-                chat_log,
-                function_tools,
-                exposed_entities,
-                llm_context,
-                structure_name,
-                structure,
-                mcp_context,
-            )
-
     @contextmanager
     def _track_turn(self, chat_log: conversation.ChatLog) -> Iterator[None]:
-        """Track a turn, allowing nested operations in the same task."""
+        """Track a complete conversation or AI Task turn."""
         runtime = self.entry.runtime_data
         task = asyncio.current_task()
         conversation_id = chat_log.conversation_id
@@ -1034,11 +1012,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             yield
             return
         activity = runtime.activities.agent(self.subentry.subentry_id)
-        existing = activity.conversations.get(conversation_id)
-        if existing is not None and existing.task is task:
-            yield
-            return
-        if existing is not None:
+        if conversation_id in activity.conversations:
             raise HomeAssistantError("A turn is already active for this conversation")
         activity.entity_id = self.entity_id
         turn = ActiveTurn(task)
@@ -1057,6 +1031,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             raise
         finally:
             if activity.conversations.get(conversation_id) is turn:
+                activity.flush_reasoning(notify=False)
                 del activity.conversations[conversation_id]
                 if outcome == "completed" and turn.activity == "error":
                     outcome = "error"
@@ -1090,20 +1065,17 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
         task = asyncio.current_task()
         for turn in activity.conversations.values():
             if turn.task is task:
-                if (
-                    turn.activity == state
-                    and turn.function == function
-                    and not reasoning
-                ):
-                    return
+                changed = turn.activity != state or turn.function != function
                 turn.activity = state
                 turn.function = function
                 if reasoning:
-                    turn.reasoning += reasoning
-                activity.notify()
+                    activity.queue_reasoning(turn, reasoning)
+                if changed:
+                    activity.flush_reasoning(notify=False)
+                    activity.notify()
                 return
 
-    async def _async_handle_chat_log_impl(
+    async def _async_handle_chat_log(
         self,
         chat_log: conversation.ChatLog,
         function_tools: list[dict[str, Any]],
