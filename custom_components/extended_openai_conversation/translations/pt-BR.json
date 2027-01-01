@@ -36,6 +36,12 @@
             "unknown": "Erro desconhecido"
         },
         "step": {
+            "tool_limit_ignored": {
+                "description": "O agente continuou solicitando ferramentas após o limite de chamadas e o turno foi encerrado."
+            },
+            "tool_limit_fallback": {
+                "description": "O limite de chamadas de ferramentas deste turno foi atingido e o agente não conseguiu fornecer uma resposta final."
+            },
             "mcp_filter_tools": {
                 "data_description": {
                     "disabled_tools": "Ferramentas selecionadas para o filtro de ferramentas desativadas. No modo 'Selecionadas', as ferramentas selecionadas são desativadas. No modo 'Não selecionadas', todas as ferramentas, exceto as selecionadas, são desativadas."
@@ -154,7 +160,8 @@
                         "max_tokens": "Número máximo de tokens da resposta",
                         "model": "Modelo da Conclusão",
                         "prompt": "Template do Prompt",
-                        "max_function_calls_per_conversation": "Quantidade máxima de chamadas por conversação",
+                        "max_function_calls_per_conversation": "Limite flexível de chamadas de ferramentas por turno",
+                        "tool_call_limit_grace": "Tentativas adicionais de chamadas de ferramentas (limite rígido)",
                         "skills": "Skills",
                         "mcp_servers": "Servidores MCP",
                         "mcp_auto_add_permanent_tools": "Adicionar automaticamente ferramentas MCP permanentes",
@@ -166,6 +173,7 @@
                         "advanced_options": "Advanced Options"
                     },
                     "data_description": {
+                        "tool_call_limit_grace": "Número de tentativas adicionais rejeitadas após o limite flexível. Defina 0 para encerrar imediatamente na próxima tentativa.",
                         "mcp_auto_add_permanent_tools": "Adiciona automaticamente os catálogos de ferramentas MCP permanentes como mensagens de sistema separadas. Ativar esta opção e também inserir `permanent_mcp_tools` duplicará o catálogo.",
                         "mcp_auto_add_default_prompt": "Adiciona automaticamente as instruções de uso do MCP como uma mensagem de sistema separada. Ativar esta opção e também inserir `default_mcp_prompt` duplicará as instruções."
                     }
@@ -244,6 +252,8 @@
                     "data": {
                         "name": "[%key:common::config_flow::data::name%]",
                         "chat_model": "Model",
+                        "max_function_calls_per_conversation": "Limite flexível de chamadas de ferramentas por turno",
+                        "tool_call_limit_grace": "Tentativas adicionais de chamadas de ferramentas (limite rígido)",
                         "max_tokens": "Maximum tokens to return in response",
                         "mcp_servers": "Servidores MCP",
                         "mcp_permanent_tools_placement": "Posicionamento das ferramentas MCP permanentes",
@@ -253,6 +263,7 @@
                         "advanced_options": "Advanced options"
                     },
                     "data_description": {
+                        "tool_call_limit_grace": "Número de tentativas adicionais rejeitadas após o limite flexível. Defina 0 para encerrar imediatamente na próxima tentativa.",
                         "mcp_permanent_tools_placement": "Escolha onde inserir automaticamente os catálogos de ferramentas MCP permanentes ou desative a inserção automática.",
                         "mcp_default_prompt_placement": "Escolha onde inserir automaticamente as instruções de uso padrão do MCP ou desative a inserção automática."
                     }

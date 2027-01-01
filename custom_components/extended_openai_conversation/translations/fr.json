@@ -36,6 +36,12 @@
             "unknown": "Erreur inconnue"
         },
         "step": {
+            "tool_limit_ignored": {
+                "description": "L’agent a continué à demander des outils après la limite d’appels et le tour a été arrêté."
+            },
+            "tool_limit_fallback": {
+                "description": "La limite d’appels d’outils pour ce tour a été atteinte et l’agent n’a pas pu fournir de réponse finale."
+            },
             "embeddings_endpoint": {
                 "title": "Configurer le point de terminaison d'embeddings",
                 "description": "Configurez un point de terminaison d'embeddings compatible OpenAI facultatif. Une requête réelle vérifie les identifiants, l'URL et le modèle.\n\nMémoires archivées stockées : {stored_memory_count}\nMémoires temporaires intra-tour : {temporary_memory_count}",
@@ -154,7 +160,8 @@
                         "max_tokens": "Nombre maximum de jetons facturé pour la réponse",
                         "model": "Modèle d'IA",
                         "prompt": "Prompt",
-                        "max_function_calls_per_conversation": "Nombre maximal d'appels de fonction par conversation",
+                        "max_function_calls_per_conversation": "Limite souple d'appels d'outils par tour",
+                        "tool_call_limit_grace": "Tentatives supplémentaires d'appel d'outils (limite stricte)",
                         "skills": "Skills",
                         "mcp_servers": "Serveurs MCP",
                         "mcp_auto_add_permanent_tools": "Ajouter automatiquement les outils MCP permanents",
@@ -166,6 +173,7 @@
                         "advanced_options": "Advanced Options"
                     },
                     "data_description": {
+                        "tool_call_limit_grace": "Nombre de tentatives supplémentaires refusées après la limite souple. Avec 0, le tour s'arrête dès la prochaine tentative.",
                         "mcp_auto_add_permanent_tools": "Ajoute automatiquement les catalogues d'outils MCP permanents sous forme de messages système distincts. L'activation de cette option avec l'insertion de `permanent_mcp_tools` dupliquera le catalogue.",
                         "mcp_auto_add_default_prompt": "Ajoute automatiquement les instructions d'utilisation de MCP sous forme de message système distinct. L'activation de cette option avec l'insertion de `default_mcp_prompt` dupliquera les instructions."
                     }
@@ -244,6 +252,8 @@
                     "data": {
                         "name": "[%key:common::config_flow::data::name%]",
                         "chat_model": "Model",
+                        "max_function_calls_per_conversation": "Limite souple d'appels d'outils par tour",
+                        "tool_call_limit_grace": "Tentatives supplémentaires d'appel d'outils (limite stricte)",
                         "max_tokens": "Maximum tokens to return in response",
                         "mcp_servers": "Serveurs MCP",
                         "mcp_permanent_tools_placement": "Emplacement des outils MCP permanents",
@@ -253,6 +263,7 @@
                         "advanced_options": "Advanced options"
                     },
                     "data_description": {
+                        "tool_call_limit_grace": "Nombre de tentatives supplémentaires refusées après la limite souple. Avec 0, le tour s'arrête dès la prochaine tentative.",
                         "mcp_permanent_tools_placement": "Choisissez où insérer automatiquement les catalogues d'outils MCP permanents, ou désactivez leur insertion automatique.",
                         "mcp_default_prompt_placement": "Choisissez où insérer automatiquement les instructions MCP par défaut, ou désactivez leur insertion automatique."
                     }

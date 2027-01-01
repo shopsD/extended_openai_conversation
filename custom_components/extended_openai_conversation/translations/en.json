@@ -67,6 +67,12 @@
             "missing_credentials": "No OAuth Application Credentials are configured for this server. Add them in the Application Credentials settings, then try again."
         },
         "step": {
+            "tool_limit_ignored": {
+                "description": "The agent kept requesting tools after the tool-call limit and the turn was stopped."
+            },
+            "tool_limit_fallback": {
+                "description": "The tool-call limit for this turn was reached, and the agent couldn't provide a final response."
+            },
             "mcp_default_prompt": {
                 "description": "Use the MCP dispatcher with list_servers to find available servers, list_tools to discover tools, get_tool_details to retrieve all available details for a tool, and execute_tool to run it. get_tool_details returns the input schema and any title, description, output schema, MCP annotations, and task-support status supplied by the server; unavailable details are omitted. Use the server_id and tool name provided in this context or returned by discovery. Tools already described in this context do not need to be discovered again and will not appear in discovery results."
             },
@@ -303,7 +309,8 @@
                         "max_tokens": "Maximum tokens to return in response",
                         "model": "Completion Model",
                         "prompt": "Prompt Template",
-                        "max_function_calls_per_conversation": "Maximum function calls per conversation",
+                        "max_function_calls_per_conversation": "Tool-call soft limit per turn",
+                        "tool_call_limit_grace": "Additional tool-call attempts (hard limit)",
                         "skills": "Skills",
                         "mcp_servers": "MCP servers",
                         "mcp_auto_add_permanent_tools": "Automatically add permanent MCP tools",
@@ -316,6 +323,7 @@
                     },
                     "data_description": {
                         "prompt": "Use the `permanent_mcp_tools` Jinja variable to insert the assigned permanent MCP tool catalogues and `default_mcp_prompt` to insert the localized MCP usage instructions.",
+                        "tool_call_limit_grace": "Number of additional rejected tool-call attempts allowed after the soft limit. Set to 0 to stop immediately if the agent attempts another call.",
                         "mcp_auto_add_permanent_tools": "Automatically add permanent MCP tool catalogues as separate system messages. Enabling this while inserting `permanent_mcp_tools` will duplicate the catalogue.",
                         "mcp_auto_add_default_prompt": "Automatically add the MCP usage instructions as a separate system message. Enabling this while inserting `default_mcp_prompt` will duplicate the instructions."
                     }
@@ -395,6 +403,8 @@
                     "data": {
                         "name": "[%key:common::config_flow::data::name%]",
                         "chat_model": "Model",
+                        "max_function_calls_per_conversation": "Tool-call soft limit per turn",
+                        "tool_call_limit_grace": "Additional tool-call attempts (hard limit)",
                         "max_tokens": "Maximum tokens to return in response",
                         "mcp_servers": "MCP servers",
                         "mcp_permanent_tools_placement": "Permanent MCP tools placement",
@@ -404,6 +414,7 @@
                         "advanced_options": "Advanced options"
                     },
                     "data_description": {
+                        "tool_call_limit_grace": "Number of additional rejected tool-call attempts allowed after the soft limit. Set to 0 to stop immediately if the agent attempts another call.",
                         "mcp_permanent_tools_placement": "Choose where permanent MCP tool catalogues are automatically inserted, or disable their automatic insertion.",
                         "mcp_default_prompt_placement": "Choose where the default MCP usage instructions are automatically inserted, or disable their automatic insertion."
                     }

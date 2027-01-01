@@ -36,6 +36,12 @@
             "unknown": "Unexpected error"
         },
         "step": {
+            "tool_limit_ignored": {
+                "description": "에이전트가 도구 호출 제한 이후에도 계속 도구를 요청하여 턴이 중지되었습니다."
+            },
+            "tool_limit_fallback": {
+                "description": "이번 턴의 도구 호출 제한에 도달해 에이전트가 최종 응답을 제공하지 못했습니다."
+            },
             "embeddings_endpoint": {
                 "title": "임베딩 엔드포인트 구성",
                 "description": "선택적인 OpenAI 호환 임베딩 엔드포인트를 구성합니다. 실제 임베딩 요청으로 자격 증명, URL 및 모델을 확인합니다.\n\nStored archived memories: {stored_memory_count}\nTemporary intra-turn memories: {temporary_memory_count}",
@@ -154,7 +160,8 @@
                         "max_tokens": "Maximum tokens to return in response",
                         "model": "Completion Model",
                         "prompt": "Prompt Template",
-                        "max_function_calls_per_conversation": "Maximum function calls per conversation",
+                        "max_function_calls_per_conversation": "턴당 도구 호출 소프트 제한",
+                        "tool_call_limit_grace": "추가 도구 호출 시도 (하드 제한)",
                         "skills": "Skills",
                         "mcp_servers": "MCP 서버",
                         "mcp_auto_add_permanent_tools": "영구 MCP 도구 자동 추가",
@@ -166,6 +173,7 @@
                         "advanced_options": "Advanced Options"
                     },
                     "data_description": {
+                        "tool_call_limit_grace": "소프트 제한 이후 허용되는 추가 거부 도구 호출 시도 횟수입니다. 0이면 다음 시도에서 즉시 종료합니다.",
                         "mcp_auto_add_permanent_tools": "영구 MCP 도구 카탈로그를 별도의 시스템 메시지로 자동 추가합니다. 이 옵션을 활성화한 상태에서 `permanent_mcp_tools`도 삽입하면 카탈로그가 중복됩니다.",
                         "mcp_auto_add_default_prompt": "MCP 사용 지침을 별도의 시스템 메시지로 자동 추가합니다. 이 옵션을 활성화한 상태에서 `default_mcp_prompt`도 삽입하면 지침이 중복됩니다."
                     }
@@ -244,6 +252,8 @@
                     "data": {
                         "name": "[%key:common::config_flow::data::name%]",
                         "chat_model": "Model",
+                        "max_function_calls_per_conversation": "턴당 도구 호출 소프트 제한",
+                        "tool_call_limit_grace": "추가 도구 호출 시도 (하드 제한)",
                         "max_tokens": "Maximum tokens to return in response",
                         "mcp_servers": "MCP 서버",
                         "mcp_permanent_tools_placement": "영구 MCP 도구 배치",
@@ -253,6 +263,7 @@
                         "advanced_options": "Advanced options"
                     },
                     "data_description": {
+                        "tool_call_limit_grace": "소프트 제한 이후 허용되는 추가 거부 도구 호출 시도 횟수입니다. 0이면 다음 시도에서 즉시 종료합니다.",
                         "mcp_permanent_tools_placement": "영구 MCP 도구 카탈로그를 자동으로 삽입할 위치를 선택하거나 자동 삽입을 비활성화합니다.",
                         "mcp_default_prompt_placement": "기본 MCP 사용 지침을 자동으로 삽입할 위치를 선택하거나 자동 삽입을 비활성화합니다."
                     }
