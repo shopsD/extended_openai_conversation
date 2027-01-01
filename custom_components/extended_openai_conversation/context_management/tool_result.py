@@ -131,7 +131,7 @@ def paginate_tool_messages(
     if not candidates:
         return {}
     if fallback:
-        replacements = {}
+        fallback_replacements: dict[int, dict[str, Any]] = {}
         for message_index, message, text, _existing in candidates:
             try:
                 payload = snapshot_tool_result(
@@ -147,8 +147,8 @@ def paginate_tool_messages(
                 store.discard(scope, payload["snapshot_id"])
                 continue
             message["content"] = encoded
-            replacements[message_index] = replacement
-        return replacements
+            fallback_replacements[message_index] = replacement
+        return fallback_replacements
     # Budget against the fully rendered prompt and schemas, without the large
     # results, so a page cannot consume space needed by the request itself.
     for _message_index, message, _text, _existing in candidates:
