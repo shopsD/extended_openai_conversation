@@ -1,4 +1,22 @@
 {
+    "entity": {
+        "sensor": {
+            "activity": {
+                "state": {
+                    "idle": "Inactif",
+                    "active": "Actif",
+                    "thinking": "Réflexion",
+                    "executing": "Exécution d’une fonction",
+                    "checking_context": "Vérification du contexte de conversation",
+                    "compacting": "Compactage de la conversation",
+                    "paginating": "Pagination des résultats d’outils",
+                    "recalling": "Rappel du contexte",
+                    "responding": "Réponse en cours",
+                    "error": "Erreur"
+                }
+            }
+        }
+    },
     "config": {
         "error": {
             "invalid_embeddings": "Le point de terminaison d'embeddings n'a pas renvoyé d'embedding valide.",

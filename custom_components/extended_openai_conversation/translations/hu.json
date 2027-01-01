@@ -1,4 +1,22 @@
 {
+    "entity": {
+        "sensor": {
+            "activity": {
+                "state": {
+                    "idle": "Tétlen",
+                    "active": "Aktív",
+                    "thinking": "Gondolkodás",
+                    "executing": "Függvény végrehajtása",
+                    "checking_context": "Beszélgetési kontextus ellenőrzése",
+                    "compacting": "Beszélgetés tömörítése",
+                    "paginating": "Eszközeredmények lapozása",
+                    "recalling": "Kontextus visszakeresése",
+                    "responding": "Válaszadás",
+                    "error": "Hiba"
+                }
+            }
+        }
+    },
     "config": {
         "error": {
             "invalid_embeddings": "A beágyazási végpont nem adott vissza érvényes beágyazást.",

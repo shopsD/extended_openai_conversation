@@ -1,4 +1,22 @@
 {
+    "entity": {
+        "sensor": {
+            "activity": {
+                "state": {
+                    "idle": "Idle",
+                    "active": "Active",
+                    "thinking": "Thinking",
+                    "executing": "Executing a function",
+                    "checking_context": "Checking conversation context",
+                    "compacting": "Compacting conversation",
+                    "paginating": "Paginating tool results",
+                    "recalling": "Recalling context",
+                    "responding": "Responding",
+                    "error": "Error"
+                }
+            }
+        }
+    },
     "config": {
         "error": {
             "cannot_connect": "Failed to connect",
