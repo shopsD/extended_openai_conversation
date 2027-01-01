@@ -103,6 +103,8 @@ def paginate_tool_messages(
     request_tokens: int,
     ttl_turns: int | None,
     ttl_time: timedelta,
+    *,
+    fallback: bool = False,
 ) -> dict[int, dict[str, Any]]:
     """Snapshot large results and return replacements by request-message position."""
     candidates: list[tuple[int, Any, str, dict[str, Any] | None]] = []
@@ -117,11 +119,36 @@ def paginate_tool_messages(
             if isinstance(payload, dict) and payload.get("tool_result_snapshot") is True
             else None
         )
-        if existing is not None or _estimate_serialized_tokens(text) > page_tokens:
+        if fallback and existing is not None:
+            continue
+        if (
+            fallback
+            or existing is not None
+            or _estimate_serialized_tokens(text) > page_tokens
+        ):
             candidates.append((message_index, message, text, existing))
 
     if not candidates:
         return {}
+    if fallback:
+        fallback_replacements: dict[int, dict[str, Any]] = {}
+        for message_index, message, text, _existing in candidates:
+            try:
+                payload = snapshot_tool_result(
+                    text, store, scope, page_tokens, ttl_turns, ttl_time
+                )
+            except ValueError:
+                continue
+            replacement = {"result": released_tool_result(payload)}
+            encoded = json.dumps(replacement, ensure_ascii=False)
+            if _estimate_serialized_tokens(encoded) >= _estimate_serialized_tokens(
+                text
+            ):
+                store.discard(scope, payload["snapshot_id"])
+                continue
+            message["content"] = encoded
+            fallback_replacements[message_index] = replacement
+        return fallback_replacements
     # Budget against the fully rendered prompt and schemas, without the large
     # results, so a page cannot consume space needed by the request itself.
     for _message_index, message, _text, _existing in candidates:

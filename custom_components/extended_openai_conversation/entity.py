@@ -1166,7 +1166,6 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             runtime.recall_snapshots.advance_turn(self.subentry.subentry_id)
             runtime.tool_snapshots.advance_turn(self.subentry.subentry_id)
 
-        self._set_current_activity("recalling")
         (
             recalled_memories,
             close_recalled_memories,
@@ -1210,7 +1209,9 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
         _refresh_recall_result()
         tool_result_paginated = False
 
-        async def _build_request_messages() -> list[ChatCompletionMessageParam]:
+        async def _build_request_messages(
+            *, pagination_fallback: bool = False
+        ) -> list[ChatCompletionMessageParam]:
             """Build messages again after history has potentially changed."""
             nonlocal tool_result_paginated
             bounded_recall_result, tool_result_overrides = (
@@ -1279,6 +1280,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                             CONF_TOOL_RESULT_TTL_TIME, DEFAULT_TOOL_RESULT_TTL_TIME
                         )
                     ),
+                    fallback=pagination_fallback,
                 )
                 # Conversion preserves tool-result order, but prompt placement
                 # and media insert extra messages. Map positions explicitly;
@@ -1395,6 +1397,21 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
         # To prevent infinite loops, we limit the number of iterations
         token_usage = _RequestTokenUsage()
         context_function_called = False
+
+        def _prune_tool_media() -> None:
+            nonlocal tool_media_parts
+            if tool_media_parts:
+                retained_result_ids = {
+                    content.tool_call_id
+                    for content in chat_log.content
+                    if isinstance(content, conversation.ToolResultContent)
+                }
+                tool_media_parts = {
+                    call_id: parts
+                    for call_id, parts in tool_media_parts.items()
+                    if call_id in retained_result_ids
+                }
+
         for n_requests in range(MAX_TOOL_ITERATIONS):
             # Update tool_choice based on function call count
             # -1 means unlimited function calls
@@ -1428,7 +1445,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                     messages = await _build_request_messages()
                     continue
 
-                self._set_current_activity("compacting")
+                self._set_current_activity("checking_context")
                 history_changed = await self._truncate_message_history(
                     chat_log,
                     _RequestTokenUsage(
@@ -1451,17 +1468,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                     )
                     history_changed = intra_turn_changed
                 if history_changed:
-                    if tool_media_parts:
-                        retained_result_ids = {
-                            content.tool_call_id
-                            for content in chat_log.content
-                            if isinstance(content, conversation.ToolResultContent)
-                        }
-                        tool_media_parts = {
-                            call_id: parts
-                            for call_id, parts in tool_media_parts.items()
-                            if call_id in retained_result_ids
-                        }
+                    _prune_tool_media()
                     if retrieval_enabled and not intra_turn_changed:
                         (
                             recalled_memories,
@@ -1470,6 +1477,30 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                         _refresh_recall_result()
                     messages = await _build_request_messages()
                     recent_turns_override = max(0, recent_turns_override - 1)
+                    continue
+
+                if options.get(
+                    CONF_TOOL_RESULT_PAGINATION, DEFAULT_TOOL_RESULT_PAGINATION
+                ):
+                    self._set_current_activity("paginating")
+                    paginated_messages = await _build_request_messages(
+                        pagination_fallback=True
+                    )
+                    if paginated_messages != messages:
+                        messages = paginated_messages
+                        continue
+
+                if await self._reduce_intra_turn_history(
+                    chat_log,
+                    _RequestTokenUsage(
+                        prompt_tokens=estimated_prompt_tokens,
+                        total_tokens=estimated_prompt_tokens + int(max_tokens),
+                    ),
+                    language,
+                    include_latest=True,
+                ):
+                    _prune_tool_media()
+                    messages = await _build_request_messages()
                     continue
 
                 raise HomeAssistantError(
@@ -1624,7 +1655,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
         if token_usage.total_tokens > options.get(
             CONF_CONTEXT_THRESHOLD, DEFAULT_CONTEXT_THRESHOLD
         ):
-            self._set_current_activity("compacting")
+            self._set_current_activity("checking_context")
             await self._truncate_message_history(
                 chat_log, token_usage, language=language
             )
