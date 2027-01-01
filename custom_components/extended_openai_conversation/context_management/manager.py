@@ -88,6 +88,12 @@ class ContextManagementMixin:
     subentry: ConfigSubentry
     _unsupported_params: dict[str, set[str]]
 
+    def _set_current_activity(
+        self, state: str, function: str | None = None, reasoning: str = ""
+    ) -> None:
+        """Update the activity of the current turn."""
+        raise NotImplementedError
+
     @property
     def _client(self) -> AsyncClient:
         """Return the configured chat client."""
@@ -177,6 +183,26 @@ class ContextManagementMixin:
         max_output_tokens = int(options.get(CONF_MAX_TOKENS, DEFAULT_MAX_TOKENS))
         return min(available_tokens, max_output_tokens)
 
+    def _history_summary_budget(
+        self, retained_history: list[conversation.Content], *, soft: bool = False
+    ) -> int:
+        """Budget a summary against the history target, excluding the active turn."""
+        options = self.subentry.data
+        target = max(
+            1,
+            int(
+                options.get(
+                    CONF_CONTEXT_COMPACTION_TARGET,
+                    DEFAULT_CONTEXT_COMPACTION_TARGET,
+                )
+            ),
+        )
+        retained = _estimate_content_tokens(retained_history) if retained_history else 0
+        available = target - retained
+        if soft:
+            available = max(2, available)
+        return min(available, int(options.get(CONF_MAX_TOKENS, DEFAULT_MAX_TOKENS)))
+
     def _compaction_plan(
         self,
         chat_log: conversation.ChatLog,
@@ -199,6 +225,14 @@ class ContextManagementMixin:
             ),
         )
         messages = chat_log.content
+        current = next(
+            (
+                index
+                for index in range(len(messages) - 1, -1, -1)
+                if isinstance(messages[index], conversation.UserContent)
+            ),
+            len(messages),
+        )
         for recent_turns in range(requested_recent_turns, -1, -1):
             history_split_index = self._compaction_history_split_index(
                 messages,
@@ -208,11 +242,8 @@ class ContextManagementMixin:
             if history_split_index is None or history_split_index <= 1:
                 continue
 
-            retained_contents = [messages[0], *messages[history_split_index:]]
-            max_summary_tokens = self._compaction_max_tokens(
-                chat_log,
-                retained_contents,
-                prompt_tokens,
+            max_summary_tokens = self._history_summary_budget(
+                messages[history_split_index:current]
             )
             if max_summary_tokens <= 1:
                 continue
@@ -229,6 +260,12 @@ class ContextManagementMixin:
                 recent_turns=recent_turns,
                 max_summary_tokens=max_summary_tokens,
             )
+        # A target too small for any summary must not prevent partial
+        # progress toward fitting the actual context threshold.
+        split = self._compaction_history_split_index(messages, preserve_current_turn, 0)
+        budget = self._history_summary_budget([], soft=True)
+        if split is not None and split > 1 and budget > 1:
+            return CompactionPlan(split, 0, budget)
         return None
 
     async def _summarize_compaction_groups(
@@ -287,8 +324,12 @@ class ContextManagementMixin:
                 selected_groups = candidate_groups
 
             if not selected_groups:
-                raise HomeAssistantError(
-                    "A complete conversation or tool exchange is too large to compact safely"
+                # The configured trigger and character-based estimate do not
+                # establish the backend's actual context limit. Let it decide.
+                selected_groups = [groups[0]]
+                _LOGGER.info(
+                    "A compaction group exceeds the estimated context threshold; "
+                    "attempting the summary request"
                 )
 
             payload = json.dumps(
@@ -316,6 +357,7 @@ class ContextManagementMixin:
             elif model_config["supports_max_tokens"]:
                 request["max_tokens"] = max_summary_tokens
 
+            self._set_current_activity("compacting")
             response = await async_create_chat_completion(
                 self._client,
                 self._unsupported_params.setdefault(model, set()),
@@ -373,13 +415,17 @@ class ContextManagementMixin:
             ),
             getattr(self, "entity_id", None) or DOMAIN,
         )
-        messages[1:history_split_index] = [
-            conversation.AssistantContent(
-                agent_id=agent_id,
-                content=f"{summary_prefix}\n{summary}",
-                native={_ROLLING_SUMMARY_NATIVE_KEY: True},
-            )
-        ]
+        replacement = conversation.AssistantContent(
+            agent_id=agent_id,
+            content=f"{summary_prefix}\n{summary}",
+            native={_ROLLING_SUMMARY_NATIVE_KEY: True},
+        )
+        if _estimate_content_tokens([replacement]) >= _estimate_content_tokens(
+            history_to_summarize
+        ):
+            _LOGGER.info("Conversation summary did not reduce the history")
+            return False
+        messages[1:history_split_index] = [replacement]
         _LOGGER.info("Context threshold exceeded, older conversation history compacted")
         return True
 
@@ -425,6 +471,7 @@ class ContextManagementMixin:
             if not isinstance(chunk_size, int) or isinstance(chunk_size, bool):
                 raise HomeAssistantError("The embedding chunk size is invalid")
             embedding_client, memory_store = self._embedding_runtime
+            self._set_current_activity("compacting")
             try:
                 embedded_groups = [
                     await async_embed_text_chunks(
@@ -442,6 +489,8 @@ class ContextManagementMixin:
                     "Embedding archival failed; preserving raw history for "
                     "literal recall"
                 )
+        else:
+            self._set_current_activity("compacting")
 
         retention = embedding_history_retention(
             self.subentry.data.get(
@@ -489,6 +538,8 @@ class ContextManagementMixin:
         chat_log: conversation.ChatLog,
         token_usage: RequestTokenUsage,
         language: str | None = None,
+        *,
+        include_latest: bool = False,
     ) -> bool:
         """Reduce older completed tool exchanges from the active turn."""
         options = self.subentry.data
@@ -507,7 +558,9 @@ class ContextManagementMixin:
         if not methods:
             return False
 
-        reduction = _intra_turn_reduction(chat_log.content)
+        reduction = _intra_turn_reduction(
+            chat_log.content, include_latest=include_latest
+        )
         if reduction is None:
             return False
 
@@ -543,6 +596,10 @@ class ContextManagementMixin:
                     retained_contents,
                     token_usage.prompt_tokens,
                 )
+                if max_summary_tokens <= 1:
+                    # A large retained history should not stop reduction of
+                    # completed exchanges within the current turn.
+                    max_summary_tokens = self._history_summary_budget([], soft=True)
                 if max_summary_tokens > 1:
                     threshold = int(
                         options.get(CONF_CONTEXT_THRESHOLD, DEFAULT_CONTEXT_THRESHOLD)
@@ -608,6 +665,11 @@ class ContextManagementMixin:
                 native={_INTRA_TURN_SUMMARY_NATIVE_KEY: True},
             ),
         )
+        if _estimate_content_tokens(retained_contents) >= _estimate_content_tokens(
+            chat_log.content
+        ):
+            _LOGGER.info("Intra-turn reduction did not reduce the history")
+            return False
         chat_log.content[:] = retained_contents
         _LOGGER.info(
             "Context threshold exceeded, older completed tool exchanges reduced"
@@ -697,13 +759,18 @@ class ContextManagementMixin:
             )
 
         try:
-            return await self._compact_message_history(
+            compacted = await self._compact_message_history(
                 chat_log,
                 token_usage,
                 preserve_current_turn,
                 planned_recent_turns,
                 language,
             )
+            if not compacted and archived:
+                return self._remove_compactable_history(
+                    chat_log, preserve_current_turn, planned_recent_turns
+                )
+            return compacted
         except Exception:
             if archived:
                 _LOGGER.exception(

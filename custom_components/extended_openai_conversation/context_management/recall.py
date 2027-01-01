@@ -71,6 +71,12 @@ class ContextRecallMixin:
     entry: Any
     subentry: ConfigSubentry
 
+    def _set_current_activity(
+        self, state: str, function: str | None = None, reasoning: str = ""
+    ) -> None:
+        """Update the activity of the current turn."""
+        raise NotImplementedError
+
     @property
     def _embedding_runtime(self) -> tuple[AsyncClient, EmbeddingMemoryStore]:
         """Return the configured embedding client and memory store."""
@@ -255,6 +261,7 @@ class ContextRecallMixin:
             if not isinstance(chunk_size, int) or isinstance(chunk_size, bool):
                 raise HomeAssistantError("The embedding chunk size is invalid")
             query = _compaction_transcript([latest_user_content])
+            self._set_current_activity("recalling")
             embedded_query = await async_embed_text_chunks(
                 embedding_client, model, query, chunk_size
             )

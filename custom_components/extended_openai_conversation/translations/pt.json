@@ -1,4 +1,22 @@
 {
+    "entity": {
+        "sensor": {
+            "activity": {
+                "state": {
+                    "idle": "Inativo",
+                    "active": "Ativo",
+                    "thinking": "A pensar",
+                    "executing": "A executar uma função",
+                    "checking_context": "A verificar o contexto da conversa",
+                    "compacting": "A compactar a conversa",
+                    "paginating": "A paginar resultados de ferramentas",
+                    "recalling": "A recuperar contexto",
+                    "responding": "A responder",
+                    "error": "Erro"
+                }
+            }
+        }
+    },
     "config": {
         "error": {
             "invalid_embeddings": "O endpoint de embeddings não devolveu um embedding válido.",
@@ -194,7 +212,7 @@
                         "tool_result_page_tokens": "Máximo estimado de tokens por página, incluindo metadados. As páginas podem ser menores para caber no contexto disponível.",
                         "tool_result_ttl_turns": "Número positivo de turnos seguintes do utilizador. Deixar vazio desativa a expiração por turnos. A consulta dos resultados das ferramentas renova a validade.",
                         "tool_result_ttl_time": "Duração positiva: m para minutos, h para horas, d para dias; sem sufixo são dias. A consulta dos resultados das ferramentas renova a validade.",
-                        "context_compaction_target": "Tamanho máximo do prompt ativo em tokens após a compactação. O resumo e o contexto mantido devem caber neste objetivo.",
+                        "context_compaction_target": "Tamanho pretendido em tokens para o resumo e o histórico anterior mantido. O pedido completo (turno atual e conteúdo compactado) deve respeitar o limite de contexto.",
                         "context_compaction_intra_turn": "Permite que a estratégia de contexto selecionada reduza trocas concluídas de chamadas de ferramentas durante um turno ativo quando o pedido excederia o limite de contexto.",
                         "clear_embedding_history": "Esta ação não é guardada e remove os arquivos persistentes deste agente.",
                         "clear_intra_turn_embeddings": "Esta ação nunca é guardada como definição. Quando selecionada, todo o contexto temporário arquivado durante o turno deste agente é removido ao guardar a configuração.",
@@ -279,7 +297,7 @@
                         "tool_result_page_tokens": "Máximo estimado de tokens por página, incluindo metadados. As páginas podem ser menores para caber no contexto disponível.",
                         "tool_result_ttl_turns": "Número positivo de turnos seguintes do utilizador. Deixar vazio desativa a expiração por turnos. A consulta dos resultados das ferramentas renova a validade.",
                         "tool_result_ttl_time": "Duração positiva: m para minutos, h para horas, d para dias; sem sufixo são dias. A consulta dos resultados das ferramentas renova a validade.",
-                        "context_compaction_target": "Tamanho máximo do prompt ativo em tokens após a compactação. O resumo e o contexto mantido devem caber neste objetivo.",
+                        "context_compaction_target": "Tamanho pretendido em tokens para o resumo e o histórico anterior mantido. O pedido completo (turno atual e conteúdo compactado) deve respeitar o limite de contexto.",
                         "context_compaction_intra_turn": "Permite que a estratégia de contexto selecionada reduza trocas concluídas de chamadas de ferramentas durante um turno ativo quando o pedido excederia o limite de contexto.",
                         "clear_embedding_history": "Esta ação não é guardada e remove os arquivos persistentes deste agente.",
                         "clear_intra_turn_embeddings": "Esta ação nunca é guardada como definição. Quando selecionada, todo o contexto temporário arquivado durante o turno deste agente é removido ao guardar a configuração.",

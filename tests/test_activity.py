@@ -2,6 +2,8 @@
 
 import asyncio
 from contextlib import contextmanager
+import json
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -22,6 +24,7 @@ from custom_components.extended_openai_conversation.entity import (
 from custom_components.extended_openai_conversation.runtime import OpenAIServiceRuntime
 from custom_components.extended_openai_conversation.sensor import AgentActivitySensor
 from custom_components.extended_openai_conversation.services import async_setup_services
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.exceptions import HomeAssistantError
 
 
@@ -120,6 +123,40 @@ async def test_sensor_exposes_unrecorded_active_conversations():
         == "test"
     )
     assert "active_conversations" in sensor._unrecorded_attributes
+
+
+async def test_activity_sensor_preserves_raw_states_for_automations():
+    """Human-readable translations do not change the underlying state values."""
+    task = asyncio.current_task()
+    assert task is not None
+    activity = AgentActivity(
+        conversations={"first": ActiveTurn(task, activity="checking_context")}
+    )
+    sensor = AgentActivitySensor("agent", "Agent", activity)
+    assert sensor.native_value == "checking_context"
+    assert sensor.device_class == SensorDeviceClass.ENUM
+    assert sensor.translation_key == "activity"
+    assert (
+        sensor.extra_state_attributes["active_conversations"]["first"]["activity"]
+        == "checking_context"
+    )
+
+
+def test_all_activity_states_are_localised():
+    """Every supported language supplies a label for every activity state."""
+    root = (
+        Path(__file__).parents[1]
+        / "custom_components"
+        / "extended_openai_conversation"
+    )
+    files = [root / "strings.json", *(root / "translations").glob("*.json")]
+    sensor = AgentActivitySensor("agent", "Agent", AgentActivity())
+    assert sensor.options is not None
+    for path in files:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        labels = data["entity"]["sensor"]["activity"]["state"]
+        assert set(labels) == set(sensor.options), path
+        assert all(isinstance(label, str) and label for label in labels.values()), path
 
 
 async def test_action_cancels_only_requested_agent_turn(hass):
