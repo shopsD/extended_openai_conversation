@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -44,6 +44,20 @@ class AgentActivitySensor(SensorEntity):
 
     _attr_has_entity_name = True
     _attr_name = "Activity"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_translation_key = "activity"
+    _attr_options = [
+        "idle",
+        "active",
+        "thinking",
+        "executing",
+        "checking_context",
+        "compacting",
+        "paginating",
+        "recalling",
+        "responding",
+        "error",
+    ]
     _unrecorded_attributes = frozenset({"active_conversations", "turn_history"})
 
     def __init__(self, subentry_id: str, title: str, activity: AgentActivity) -> None:

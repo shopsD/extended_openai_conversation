@@ -1,4 +1,22 @@
 {
+    "entity": {
+        "sensor": {
+            "activity": {
+                "state": {
+                    "idle": "Inattivo",
+                    "active": "Attivo",
+                    "thinking": "Ragionamento",
+                    "executing": "Esecuzione di una funzione",
+                    "checking_context": "Controllo del contesto della conversazione",
+                    "compacting": "Compattazione della conversazione",
+                    "paginating": "Paginazione dei risultati degli strumenti",
+                    "recalling": "Recupero del contesto",
+                    "responding": "Risposta in corso",
+                    "error": "Errore"
+                }
+            }
+        }
+    },
     "config": {
         "error": {
             "invalid_embeddings": "L'endpoint degli embedding non ha restituito un embedding valido.",

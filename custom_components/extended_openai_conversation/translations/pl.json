@@ -1,4 +1,22 @@
 {
+    "entity": {
+        "sensor": {
+            "activity": {
+                "state": {
+                    "idle": "Bezczynny",
+                    "active": "Aktywny",
+                    "thinking": "Myślenie",
+                    "executing": "Wykonywanie funkcji",
+                    "checking_context": "Sprawdzanie kontekstu rozmowy",
+                    "compacting": "Kompaktowanie rozmowy",
+                    "paginating": "Dzielenie wyników narzędzi na strony",
+                    "recalling": "Przywoływanie kontekstu",
+                    "responding": "Odpowiadanie",
+                    "error": "Błąd"
+                }
+            }
+        }
+    },
     "config": {
         "error": {
             "invalid_embeddings": "Punkt końcowy osadzania nie zwrócił prawidłowego osadzenia.",
