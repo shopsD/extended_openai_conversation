@@ -1718,7 +1718,10 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                         _pop_final_response(tool_input)
                         raise FunctionNotFound(tool_input.tool_name)
 
-                    if function_tool["function"]["type"] in CONTEXT_MANAGEMENT_FUNCTION_NAMES:
+                    if (
+                        function_tool["function"]["type"]
+                        in CONTEXT_MANAGEMENT_FUNCTION_NAMES
+                    ):
                         context_function_called = True
 
                     final_response = (
@@ -1726,7 +1729,11 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                         if _declares_final_response(function_tool)
                         else None
                     )
-                    tool_result_content, media_parts, succeeded = await self._execute_function_tool(
+                    (
+                        tool_result_content,
+                        media_parts,
+                        succeeded,
+                    ) = await self._execute_function_tool(
                         function_tool,
                         tool_input,
                         chat_log,
@@ -1737,7 +1744,11 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                     # Each advertised call needs a result, including failed calls.
                     # asyncio.CancelledError is a BaseException and still propagates.
                     tool_result_content = _tool_error_content(
-                        self.entity_id, tool_input, err, error_reporting, log_traceback=True
+                        self.entity_id,
+                        tool_input,
+                        err,
+                        error_reporting,
+                        log_traceback=True,
                     )
 
                 chat_log.async_add_assistant_content_without_tools(tool_result_content)
