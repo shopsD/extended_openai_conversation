@@ -122,6 +122,8 @@ options and two new options.
   in a single conversation. (Sometimes function is called over and over again,
   possibly running into infinite loop)
   The limit resets for each user turn and counts each call in a parallel batch.
+  The limit must be 0 or greater. Existing agents configured with `-1` must
+  be updated because that value no longer allows tool calls.
 - `Additional tool-call attempts (hard limit)`: how many rejected tool-call
   attempts the agent can make after the soft limit before the turn is stopped.
   These extra calls are never executed. Set it to 0 to stop on the first extra

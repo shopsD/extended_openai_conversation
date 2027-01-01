@@ -2338,6 +2338,16 @@ def test_openai_config_option_schema_includes_core_options():
     assert CONF_CONTEXT_TRUNCATE_STRATEGY in keys
     assert "tool_call_limit_grace" in keys
 
+    limit_key = next(
+        key
+        for key in schema
+        if getattr(key, "schema", key) == "max_function_calls_per_conversation"
+    )
+    assert schema[limit_key](0) == 0
+    assert schema[limit_key](1_000_000_000) == 1_000_000_000
+    with pytest.raises(vol.Invalid):
+        schema[limit_key](-1)
+
     grace_key = next(
         key for key in schema if getattr(key, "schema", key) == "tool_call_limit_grace"
     )
@@ -2491,6 +2501,15 @@ async def test_ai_task_schema_includes_mcp_servers(hass):
         assert placement_selector.config["translation_key"] == "mcp_context_placement"
 
     assert CONF_CONTEXT_THRESHOLD in _schema_keys(schema)
+    limit_key = next(
+        key
+        for key in schema
+        if getattr(key, "schema", key) == "max_function_calls_per_conversation"
+    )
+    assert schema[limit_key](0) == 0
+    assert schema[limit_key](1_000_000_000) == 1_000_000_000
+    with pytest.raises(vol.Invalid):
+        schema[limit_key](-1)
     strategy_key = next(
         key
         for key in schema

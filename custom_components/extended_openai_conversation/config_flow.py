@@ -2908,7 +2908,7 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
             vol.Optional(
                 CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
                 default=DEFAULT_MAX_FUNCTION_CALLS_PER_CONVERSATION,
-            ): int,
+            ): vol.All(vol.Coerce(int), vol.Range(min=0)),
             vol.Optional(
                 CONF_TOOL_CALL_LIMIT_GRACE,
                 default=DEFAULT_TOOL_CALL_LIMIT_GRACE,
@@ -3072,7 +3072,7 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
                         CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
                         DEFAULT_MAX_FUNCTION_CALLS_PER_CONVERSATION,
                     ),
-                ): int,
+                ): vol.All(vol.Coerce(int), vol.Range(min=0)),
                 vol.Optional(
                     CONF_TOOL_CALL_LIMIT_GRACE,
                     default=self.options.get(

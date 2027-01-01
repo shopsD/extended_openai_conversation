@@ -146,9 +146,6 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-# Max number of back and forth with the LLM to generate a response
-MAX_TOOL_ITERATIONS = 20
-
 _TOOL_LIMIT_INSTRUCTION = (
     "The tool-call limit for this turn has been reached. Do not call any more "
     "tools. Give the user your best answer using the information already available, "
@@ -1421,7 +1418,6 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             tool_kwargs["tools"] = tools
             tool_kwargs["tool_choice"] = "auto"
 
-        # To prevent infinite loops, we limit the number of iterations
         token_usage = _RequestTokenUsage()
         context_function_called = False
         tool_calls_used = 0
@@ -1441,19 +1437,11 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                     if call_id in retained_result_ids
                 }
 
-        max_tool_iterations = max(MAX_TOOL_ITERATIONS, max_function_calls + 1)
-        for n_requests in range(max_tool_iterations + tool_limit_grace):
-            # Reserve the final iteration for a response even if the backend
-            # repeatedly asks for tools or the configured limit is unlimited.
-            final_request = bool(tools) and (
-                (0 <= max_function_calls <= tool_calls_used)
-                or n_requests >= max_tool_iterations - 1
-            )
+        while True:
+            final_request = bool(tools) and tool_calls_used >= max_function_calls
             if final_request:
                 tool_kwargs["tool_choice"] = "none"
-                _LOGGER.info(
-                    "Tool-call or request-iteration limit reached; requesting a final answer"
-                )
+                _LOGGER.info("Tool-call limit reached; requesting a final answer")
 
             def _request_messages(
                 current_messages: list[ChatCompletionMessageParam], is_final: bool
@@ -1689,7 +1677,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 and (recall_result is None or recall_result["total_pages"] <= 1)
             )
             for tool_input in pending_tool_calls:
-                if final_request or 0 <= max_function_calls <= tool_calls_used:
+                if final_request or tool_calls_used >= max_function_calls:
                     if not final_request:
                         rejected_tool_calls += 1
                     _pop_final_response(tool_input)

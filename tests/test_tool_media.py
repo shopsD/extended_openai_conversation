@@ -318,14 +318,13 @@ async def test_tool_limit_requests_a_final_answer_and_enforces_parallel_calls(
     assert not answer.tool_calls
 
 
-@pytest.mark.parametrize("soft_limit,executed,request_count", [(-1, 2, 3), (4, 4, 5)])
-async def test_hard_iteration_limit_reserves_a_final_request(
-    hass, monkeypatch, soft_limit, executed, request_count
+@pytest.mark.parametrize(
+    "soft_limit,executed,request_count", [(-1, 0, 1), (0, 0, 1), (25, 25, 26)]
+)
+async def test_soft_limit_controls_calls_without_an_internal_round_limit(
+    hass, soft_limit, executed, request_count
 ):
-    """Unlimited calls remain bounded without overriding a configured soft limit."""
-    monkeypatch.setattr(
-        "custom_components.extended_openai_conversation.entity.MAX_TOOL_ITERATIONS", 3
-    )
+    """Legacy negative values block tools and a limit above 20 is honoured."""
     entity, chat_log = _media_chat(
         hass,
         {
