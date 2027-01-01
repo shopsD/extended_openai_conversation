@@ -1620,7 +1620,9 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                     str(delta.get("content") or "") for delta in deltas
                 ).strip()
                 requested_tools = sum(
-                    len(delta.get("tool_calls") or []) for delta in deltas
+                    len(calls)
+                    for delta in deltas
+                    if isinstance(calls := delta.get("tool_calls"), list)
                 )
                 literal_tool = bool(text and _LITERAL_TOOL_CALL.fullmatch(text))
                 rejected = requested_tools or int(literal_tool)
