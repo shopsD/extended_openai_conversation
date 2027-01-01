@@ -207,10 +207,13 @@ The integration will perform compaction based on the specified compaction strate
 - Intra turn compaction allows the integration to compact results returned from an agents tool operations during a single turn, which can occur during deeper/more complex operations
 -`browse_recalled_context`, `context_recall`, `context_search` and `browse_tool_result` are reserved function names for this integration and relate to compaction. They cannot be used for custom functions. The availability/visibility of these tools to the agent depends on which compaction strategy is enabled for that agent
 - `browse_tool_result` works independently of rolling summary, embedding recall, and literal recall. Disabling it restores full result delivery, including the possibility of context overflow for oversized results.
+- If the request is still too large after compaction, tool-result pagination can also snapshot smaller results to free space. The agent can retrieve these results using `browse_tool_result`.
 
 ### Agent activity and cancellation
 
 Each conversation and AI Task agent has an activity sensor. Its `active_conversations` attribute lists current turns by conversation ID, including the current activity, function name, and reasoning when the provider supplies it. Its `turn_history` attribute contains recent completed, cancelled, or failed turns. These attributes are kept in memory and excluded from Recorder. The advanced agent setting **Activity history turns** controls how many completed turns are retained. Set it to zero to disable turn history.
+
+The activity is `checking_context` while the integration checks how to reduce the request, `compacting` while it summarises or archives history, and `paginating` while it snapshots tool results.
 
 To cancel a particular active turn, call the `extended_openai_conversation.cancel_turn` action with its agent entity ID and conversation ID:
 
