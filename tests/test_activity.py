@@ -77,10 +77,10 @@ async def test_reasoning_chunks_are_batched_and_published(monkeypatch):
     activity.listeners.add(listener)
     for chunk in ("one", " ", "two"):
         activity.queue_reasoning(turn, chunk)
-    assert turn.reasoning == ""
+    assert turn.reasoning == [""]
     assert listener.call_count == 0
     await asyncio.wait_for(updated.wait(), timeout=1)
-    assert turn.reasoning == "one two"
+    assert turn.reasoning == ["one two"]
     assert listener.call_count == 1
     assert not turn.pending_reasoning
 
@@ -105,7 +105,7 @@ async def test_cancellation_flushes_reasoning_to_history():
     activity = runtime.activities.agent("agent")
     activity.cancel("first")
     await asyncio.gather(task, return_exceptions=True)
-    assert activity.history[-1]["reasoning"] == "buffered"
+    assert activity.history[-1]["reasoning"] == ["buffered"]
     assert activity._reasoning_timer is None
 
 
@@ -114,13 +114,13 @@ async def test_sensor_exposes_unrecorded_active_conversations():
     task = asyncio.current_task()
     assert task is not None
     activity = AgentActivity(
-        conversations={"first": ActiveTurn(task, activity="thinking", reasoning="test")}
+        conversations={"first": ActiveTurn(task, activity="thinking", reasoning=["test"])}
     )
     sensor = AgentActivitySensor("agent", "Agent", activity)
     assert sensor.native_value == "thinking"
     assert (
         sensor.extra_state_attributes["active_conversations"]["first"]["reasoning"]
-        == "test"
+        == ["test"]
     )
     assert "active_conversations" in sensor._unrecorded_attributes
 
@@ -212,10 +212,34 @@ async def test_turn_history_is_bounded_per_agent():
         {
             "conversation_id": "second",
             "outcome": "completed",
-            "reasoning": "some reasoning",
+            "reasoning": ["some reasoning"],
         }
     ]
     assert "turn_history" in AgentActivitySensor._unrecorded_attributes
+
+
+async def test_reasoning_is_grouped_by_model_response_in_turn_history():
+    """Streaming fragments form one entry per response without empty entries."""
+    runtime = OpenAIServiceRuntime(client=MagicMock())
+    entity = ExtendedOpenAIBaseLLMEntity(
+        MagicMock(runtime_data=runtime), MagicMock(subentry_id="agent", data={})
+    )
+    entity.entity_id = "conversation.test"
+    chat = MagicMock(conversation_id="conversation-1")
+    activity = runtime.activities.agent("agent")
+    with entity._track_turn(chat):
+        entity._start_reasoning_response()
+        entity._set_current_activity("thinking", reasoning="first ")
+        entity._set_current_activity("thinking", reasoning="thought")
+        entity._start_reasoning_response()
+        entity._start_reasoning_response()  # A response without reasoning.
+        entity._set_current_activity("thinking", reasoning="second")
+        activity.flush_reasoning()
+        sensor = AgentActivitySensor("agent", "Agent", activity)
+        snapshot = sensor.extra_state_attributes["active_conversations"]
+        assert snapshot["conversation-1"]["reasoning"] == ["first thought", "second"]
+
+    assert activity.history[-1]["reasoning"] == ["first thought", "second"]
 
 
 async def test_failed_turn_sets_error_and_cleans_up():
@@ -263,7 +287,7 @@ async def test_streaming_reasoning_is_recorded_for_current_turn(field):
     stream_result = entity._transform_stream(MagicMock(content=[]), stream())
     assert [part async for part in stream_result] == [{"role": "assistant"}]
     activity.flush_reasoning()
-    assert activity.conversations["first"].reasoning == "thinking"
+    assert activity.conversations["first"].reasoning == ["thinking"]
 
 
 async def test_cancellation_during_conversation_preparation(hass):

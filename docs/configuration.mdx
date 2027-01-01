@@ -128,7 +128,9 @@ Connection settings (API key, base URL, and similar) live on the main integratio
 
     **Default**: `10`
 
-    Limit the number of function calls in a single conversation to prevent infinite loops.
+    Limit the number of function calls in a single turn to prevent infinite loops. After reaching the limit, the agent is asked to provide a final answer without using more tools.
+
+    Set the limit to `0` to prevent tool calls.
 
     <Warning>
     Without this limit, functions might call each other repeatedly, consuming API credits.
