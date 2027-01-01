@@ -46,23 +46,23 @@ class AgentActivitySensor(SensorEntity):
     _attr_name = "Activity"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_translation_key = "activity"
-    _attr_options = [
-        "idle",
-        "active",
-        "thinking",
-        "executing",
-        "checking_context",
-        "compacting",
-        "paginating",
-        "recalling",
-        "responding",
-        "error",
-    ]
     _unrecorded_attributes = frozenset({"active_conversations", "turn_history"})
 
     def __init__(self, subentry_id: str, title: str, activity: AgentActivity) -> None:
         """Initialize the activity sensor."""
         self._attr_unique_id = f"{subentry_id}_activity"
+        self._attr_options = [
+            "idle",
+            "active",
+            "thinking",
+            "executing",
+            "checking_context",
+            "compacting",
+            "paginating",
+            "recalling",
+            "responding",
+            "error",
+        ]
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, subentry_id)}, name=title
         )
