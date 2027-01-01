@@ -36,6 +36,12 @@
             "unknown": "Váratlan hiba"
         },
         "step": {
+            "tool_limit_ignored": {
+                "description": "Az ügynök az eszközhívási korlát után is eszközöket kért, ezért a forduló leállt."
+            },
+            "tool_limit_fallback": {
+                "description": "Ebben a fordulóban elérte az eszközhívások korlátját, és az ügynök nem tudott végső választ adni."
+            },
             "embeddings_endpoint": {
                 "title": "Beágyazási végpont beállítása",
                 "description": "Állítson be egy opcionális, OpenAI-kompatibilis beágyazási végpontot. Egy valódi kérés ellenőrzi a hitelesítő adatokat, az URL-t és a modellt.\n\nStored archived memories: {stored_memory_count}\nTemporary intra-turn memories: {temporary_memory_count}",
@@ -154,7 +160,8 @@
                         "max_tokens": "A válaszként viszaküldhető maximum tokenek száma",
                         "model": "Model",
                         "prompt": "Kiindulási szöveg sablon",
-                        "max_function_calls_per_conversation": "Beszélgetésenkénti maximum funkcióhívások száma",
+                        "max_function_calls_per_conversation": "Eszközhívások rugalmas korlátja fordulónként",
+                        "tool_call_limit_grace": "További eszközhívási kísérletek (szigorú korlát)",
                         "skills": "Skills",
                         "mcp_servers": "MCP-kiszolgálók",
                         "mcp_auto_add_permanent_tools": "Állandó MCP-eszközök automatikus hozzáadása",
@@ -166,6 +173,7 @@
                         "advanced_options": "Advanced Options"
                     },
                     "data_description": {
+                        "tool_call_limit_grace": "A rugalmas korlát után engedélyezett elutasított eszközhívási kísérletek száma. A 0 azonnal leállítja a következő kísérletet.",
                         "mcp_auto_add_permanent_tools": "Az állandó MCP-eszközkatalógusokat automatikusan külön rendszerüzenetekként adja hozzá. Ha ezt engedélyezi, miközben a `permanent_mcp_tools` változót is beilleszti, a katalógus megkettőződik.",
                         "mcp_auto_add_default_prompt": "Az MCP-használati utasításokat automatikusan külön rendszerüzenetként adja hozzá. Ha ezt engedélyezi, miközben a `default_mcp_prompt` változót is beilleszti, az utasítások megkettőződnek."
                     }
@@ -244,6 +252,8 @@
                     "data": {
                         "name": "[%key:common::config_flow::data::name%]",
                         "chat_model": "Model",
+                        "max_function_calls_per_conversation": "Eszközhívások rugalmas korlátja fordulónként",
+                        "tool_call_limit_grace": "További eszközhívási kísérletek (szigorú korlát)",
                         "max_tokens": "Maximum tokens to return in response",
                         "mcp_servers": "MCP-kiszolgálók",
                         "mcp_permanent_tools_placement": "Állandó MCP-eszközök elhelyezése",
@@ -253,6 +263,7 @@
                         "advanced_options": "Advanced options"
                     },
                     "data_description": {
+                        "tool_call_limit_grace": "A rugalmas korlát után engedélyezett elutasított eszközhívási kísérletek száma. A 0 azonnal leállítja a következő kísérletet.",
                         "mcp_permanent_tools_placement": "Válassza ki, hová kerüljenek automatikusan az állandó MCP-eszközkatalógusok, vagy tiltsa le az automatikus beillesztést.",
                         "mcp_default_prompt_placement": "Válassza ki, hová kerüljenek automatikusan az alapértelmezett MCP-használati utasítások, vagy tiltsa le az automatikus beillesztést."
                     }
