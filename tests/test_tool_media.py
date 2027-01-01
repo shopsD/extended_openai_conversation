@@ -224,6 +224,7 @@ async def test_tool_limit_requests_a_final_answer_and_enforces_parallel_calls(
         hass,
         {
             "max_function_calls_per_conversation": 1,
+            "tool_call_limit_grace": 0,
             "context_threshold": 30000,
             "max_tokens": 500,
         },
@@ -317,15 +318,19 @@ async def test_tool_limit_requests_a_final_answer_and_enforces_parallel_calls(
     assert not answer.tool_calls
 
 
-async def test_hard_iteration_limit_reserves_a_final_request(hass, monkeypatch):
-    """Unlimited configured calls still end with a tool-free final request."""
+@pytest.mark.parametrize("soft_limit,executed,request_count", [(-1, 2, 3), (4, 4, 5)])
+async def test_hard_iteration_limit_reserves_a_final_request(
+    hass, monkeypatch, soft_limit, executed, request_count
+):
+    """Unlimited calls remain bounded without overriding a configured soft limit."""
     monkeypatch.setattr(
         "custom_components.extended_openai_conversation.entity.MAX_TOOL_ITERATIONS", 3
     )
     entity, chat_log = _media_chat(
         hass,
         {
-            "max_function_calls_per_conversation": -1,
+            "max_function_calls_per_conversation": soft_limit,
+            "tool_call_limit_grace": 0,
             "context_threshold": 30000,
             "max_tokens": 500,
         },
@@ -363,9 +368,9 @@ async def test_hard_iteration_limit_reserves_a_final_request(hass, monkeypatch):
             chat_log, [tool], [], mcp_context=MCPAgentContext()
         )
 
-    assert len(requests) == 3
+    assert len(requests) == request_count
     assert requests[-1]["tool_choice"] == "none"
-    assert function.execute.await_count == 2
+    assert function.execute.await_count == executed
     assert chat_log.content[-1].content == "Tool limit reached."
 
 
@@ -374,7 +379,11 @@ async def test_zero_tool_limit_blocks_first_request_tool_calls(hass, structured)
     """A zero limit never executes a structured call from the first response."""
     entity, chat_log = _media_chat(
         hass,
-        {"max_function_calls_per_conversation": 0, "context_threshold": 30000},
+        {
+            "max_function_calls_per_conversation": 0,
+            "tool_call_limit_grace": 0,
+            "context_threshold": 30000,
+        },
     )
     chat_log.content[:] = [
         conversation.SystemContent(content="Help the user."),
@@ -422,6 +431,119 @@ async def test_zero_tool_limit_blocks_first_request_tool_calls(hass, structured)
     function.execute.assert_not_awaited()
     if not structured:
         assert chat_log.content[-1].content == "Tool limit reached."
+
+
+@pytest.mark.parametrize(
+    "grace,attempts,expect_answer",
+    [(0, 1, False), (1, 1, True), (2, 2, True), (1, 2, False)],
+)
+async def test_tool_limit_grace_rejects_calls_and_allows_final_answer(
+    hass, grace, attempts, expect_answer
+):
+    """Grace permits rejected attempts, never additional tool executions."""
+    entity, chat_log = _media_chat(
+        hass,
+        {
+            "max_function_calls_per_conversation": 1,
+            "tool_call_limit_grace": grace,
+            "context_threshold": 30000,
+            "max_tokens": 500,
+        },
+    )
+    chat_log.content[:] = [
+        conversation.SystemContent(content="Help the user."),
+        conversation.UserContent(content="Run the tool."),
+    ]
+    requests = []
+
+    async def complete(*args, **kwargs):
+        requests.append(deepcopy(kwargs))
+        request_number = len(requests)
+        calls = [request_number] if request_number <= attempts + 1 else []
+        return _provider_stream(calls, str(request_number))
+
+    function = MagicMock(execute=AsyncMock(return_value=_mcp_result("ok", "text")))
+    tool = {
+        "spec": {"name": "mcp", "parameters": {"type": "object"}},
+        "function": {"type": "mcp"},
+    }
+    with (
+        patch(
+            "custom_components.extended_openai_conversation.entity.async_create_chat_completion",
+            side_effect=complete,
+        ),
+        patch(
+            "custom_components.extended_openai_conversation.entity.get_function",
+            return_value=function,
+        ),
+        patch(
+            "custom_components.extended_openai_conversation.entity.async_get_tool_limit_fallback",
+            new=AsyncMock(return_value="Tool limit reached."),
+        ),
+    ):
+        await entity._async_handle_chat_log(
+            chat_log, [tool], [], mcp_context=MCPAgentContext()
+        )
+
+    assert function.execute.await_count == 1
+    assert all(request["tool_choice"] == "none" for request in requests[1:])
+    assert chat_log.content[-1].content == (
+        "Done" if expect_answer else "Tool limit reached."
+    )
+    rejected = [
+        content
+        for content in chat_log.content
+        if isinstance(content, conversation.ToolResultContent)
+        and _tool_result_data(content).get("error", {}).get("code")
+        == "tool_call_limit_reached"
+    ]
+    assert len(rejected) == min(grace, attempts)
+
+
+async def test_literal_tool_call_uses_grace_without_leaking_markup(hass):
+    """A provider emitting literal tool syntax can still return a final answer."""
+    entity, chat_log = _media_chat(
+        hass,
+        {"max_function_calls_per_conversation": 0, "tool_call_limit_grace": 1},
+    )
+    chat_log.content[:] = [
+        conversation.SystemContent(content="Help the user."),
+        conversation.UserContent(content="Run the tool."),
+    ]
+    requests = []
+
+    async def literal_stream():
+        yield SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    finish_reason="stop",
+                    delta=SimpleNamespace(
+                        content="<tool_call>test</tool_call>", tool_calls=None
+                    ),
+                )
+            ],
+            usage=None,
+        )
+
+    async def complete(*args, **kwargs):
+        requests.append(deepcopy(kwargs))
+        return literal_stream() if len(requests) == 1 else _provider_stream([], "done")
+
+    tool = {
+        "spec": {"name": "mcp", "parameters": {"type": "object"}},
+        "function": {"type": "mcp"},
+    }
+    with patch(
+        "custom_components.extended_openai_conversation.entity.async_create_chat_completion",
+        side_effect=complete,
+    ):
+        await entity._async_handle_chat_log(
+            chat_log, [tool], [], mcp_context=MCPAgentContext()
+        )
+
+    assert len(requests) == 2
+    assert chat_log.content[-1].content == "Done"
+    assert all("<tool_call>" not in str(content) for content in chat_log.content)
 
 
 @pytest.mark.parametrize("call_id", ["repeated", None])

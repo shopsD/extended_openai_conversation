@@ -122,6 +122,7 @@ from .const import (
     CONF_SKILLS,
     CONF_SKIP_AUTHENTICATION,
     CONF_TEMPERATURE,
+    CONF_TOOL_CALL_LIMIT_GRACE,
     CONF_TOOL_ERROR_REPORTING,
     CONF_TOOL_RESULT_PAGE_TOKENS,
     CONF_TOOL_RESULT_PAGINATION,
@@ -177,6 +178,7 @@ from .const import (
     DEFAULT_SHORTEN_TOOL_CALL_ID,
     DEFAULT_SKIP_AUTHENTICATION,
     DEFAULT_TEMPERATURE,
+    DEFAULT_TOOL_CALL_LIMIT_GRACE,
     DEFAULT_TOOL_ERROR_REPORTING,
     DEFAULT_TOOL_RESULT_PAGE_TOKENS,
     DEFAULT_TOOL_RESULT_PAGINATION,
@@ -421,6 +423,7 @@ DEFAULT_OPTIONS = types.MappingProxyType(
         CONF_CHAT_MODEL: DEFAULT_CHAT_MODEL,
         CONF_MAX_TOKENS: DEFAULT_MAX_TOKENS,
         CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION: DEFAULT_MAX_FUNCTION_CALLS_PER_CONVERSATION,
+        CONF_TOOL_CALL_LIMIT_GRACE: DEFAULT_TOOL_CALL_LIMIT_GRACE,
         CONF_MCP_AUTO_ADD_DEFAULT_PROMPT: DEFAULT_MCP_AUTO_ADD_DEFAULT_PROMPT,
         CONF_MCP_AUTO_ADD_PERMANENT_TOOLS: DEFAULT_MCP_AUTO_ADD_PERMANENT_TOOLS,
         CONF_TOP_P: DEFAULT_TOP_P,
@@ -2906,6 +2909,10 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
                 CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
                 default=DEFAULT_MAX_FUNCTION_CALLS_PER_CONVERSATION,
             ): int,
+            vol.Optional(
+                CONF_TOOL_CALL_LIMIT_GRACE,
+                default=DEFAULT_TOOL_CALL_LIMIT_GRACE,
+            ): vol.All(vol.Coerce(int), vol.Range(min=0)),
             vol.Optional(CONF_SKILLS, default=current_skills): SelectSelector(
                 SelectSelectorConfig(
                     options=[
@@ -3059,6 +3066,19 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
                     CONF_MAX_TOKENS,
                     default=DEFAULT_MAX_TOKENS,
                 ): int,
+                vol.Optional(
+                    CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
+                    default=self.options.get(
+                        CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
+                        DEFAULT_MAX_FUNCTION_CALLS_PER_CONVERSATION,
+                    ),
+                ): int,
+                vol.Optional(
+                    CONF_TOOL_CALL_LIMIT_GRACE,
+                    default=self.options.get(
+                        CONF_TOOL_CALL_LIMIT_GRACE, DEFAULT_TOOL_CALL_LIMIT_GRACE
+                    ),
+                ): vol.All(vol.Coerce(int), vol.Range(min=0)),
                 vol.Optional(
                     CONF_MCP_SERVERS,
                     default=self.options.get(CONF_MCP_SERVERS, []),

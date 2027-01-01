@@ -122,6 +122,10 @@ options and two new options.
   in a single conversation. (Sometimes function is called over and over again,
   possibly running into infinite loop)
   The limit resets for each user turn and counts each call in a parallel batch.
+- `Additional tool-call attempts (hard limit)`: how many rejected tool-call
+  attempts the agent can make after the soft limit before the turn is stopped.
+  These extra calls are never executed. Set it to 0 to stop on the first extra
+  attempt. The default is 5.
 - `Extra body`: a Jinja-templatable JSON string merged into the chat
   completions request body — passthrough for OpenAI-compatible backends
   (Ollama, llama.cpp, vLLM, LM Studio) that accept provider-specific fields

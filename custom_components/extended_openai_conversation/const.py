@@ -168,6 +168,8 @@ CONF_TEMPERATURE = "temperature"
 DEFAULT_TEMPERATURE = 0.5
 CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION = "max_function_calls_per_conversation"
 DEFAULT_MAX_FUNCTION_CALLS_PER_CONVERSATION = 10
+CONF_TOOL_CALL_LIMIT_GRACE = "tool_call_limit_grace"
+DEFAULT_TOOL_CALL_LIMIT_GRACE = 5
 CONF_SHORTEN_TOOL_CALL_ID = "shorten_tool_call_id"
 DEFAULT_SHORTEN_TOOL_CALL_ID = False
 CONF_FUNCTION_TOOLS = "functions"
@@ -395,6 +397,7 @@ DEFAULT_TOOL_LIMIT_FALLBACK = (
     "The tool-call limit for this turn was reached, and the agent couldn't "
     "provide a final response."
 )
+DEFAULT_TOOL_LIMIT_IGNORED = "The agent kept requesting tools after the tool-call limit and the turn was stopped."
 DEFAULT_CONTEXT_COMPACTION_TOKEN_LIMIT = (
     "Keep the summary within {max_summary_tokens} tokens."
 )
@@ -501,6 +504,8 @@ REASONING_EFFORT_WITH_TOOLS = "reasoning_effort+tools"
 
 # AI Task default options (simpler than conversation - no prompt)
 DEFAULT_AI_TASK_OPTIONS = {
+    CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION: DEFAULT_MAX_FUNCTION_CALLS_PER_CONVERSATION,
+    CONF_TOOL_CALL_LIMIT_GRACE: DEFAULT_TOOL_CALL_LIMIT_GRACE,
     CONF_TOOL_RESULT_PAGINATION: DEFAULT_TOOL_RESULT_PAGINATION,
     CONF_TOOL_RESULT_PAGE_TOKENS: DEFAULT_TOOL_RESULT_PAGE_TOKENS,
     CONF_TOOL_RESULT_TTL_TURNS: DEFAULT_TOOL_RESULT_TTL_TURNS,

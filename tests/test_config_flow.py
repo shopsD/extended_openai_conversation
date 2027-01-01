@@ -15,6 +15,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx2 as httpx
 from openai import APIConnectionError, APIStatusError, AuthenticationError
+import probatio as vol
 import pytest
 
 from custom_components.extended_openai_conversation.config_flow import (
@@ -2335,6 +2336,16 @@ def test_openai_config_option_schema_includes_core_options():
     assert CONF_MCP_AUTO_ADD_PERMANENT_TOOLS in keys
     assert CONF_CONTEXT_THRESHOLD in keys
     assert CONF_CONTEXT_TRUNCATE_STRATEGY in keys
+    assert "tool_call_limit_grace" in keys
+
+    grace_key = next(
+        key for key in schema if getattr(key, "schema", key) == "tool_call_limit_grace"
+    )
+    assert grace_key.default() == 5
+    assert schema[grace_key](0) == 0
+    assert schema[grace_key](20) == 20
+    with pytest.raises(vol.Invalid):
+        schema[grace_key](-1)
 
     strategy_key = next(
         key

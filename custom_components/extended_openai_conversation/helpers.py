@@ -32,6 +32,7 @@ from .const import (
     DEFAULT_MODEL_CONFIG,
     DEFAULT_SERVICE_TYPE,
     DEFAULT_TOOL_LIMIT_FALLBACK,
+    DEFAULT_TOOL_LIMIT_IGNORED,
     DOMAIN,
     MODEL_CONFIG_PATTERNS,
     OPENAI_API_HOST,
@@ -61,6 +62,9 @@ EMBEDDING_RECALL_PREFIX_TRANSLATION_KEY = (
 )
 TOOL_LIMIT_FALLBACK_TRANSLATION_KEY = (
     f"component.{DOMAIN}.config.step.tool_limit_fallback.description"
+)
+TOOL_LIMIT_IGNORED_TRANSLATION_KEY = (
+    f"component.{DOMAIN}.config.step.tool_limit_ignored.description"
 )
 
 
@@ -106,11 +110,17 @@ async def async_get_embedding_recall_prefix(hass: HomeAssistant, language: str) 
     )
 
 
-async def async_get_tool_limit_fallback(hass: HomeAssistant, language: str) -> str:
+async def async_get_tool_limit_fallback(
+    hass: HomeAssistant, language: str, *, ignored_limit: bool = False
+) -> str:
     """Return the localized user-facing tool-limit fallback."""
     translations = await async_get_translations(
         hass, language, "config", integrations={DOMAIN}
     )
+    if ignored_limit:
+        return translations.get(
+            TOOL_LIMIT_IGNORED_TRANSLATION_KEY, DEFAULT_TOOL_LIMIT_IGNORED
+        )
     return translations.get(
         TOOL_LIMIT_FALLBACK_TRANSLATION_KEY, DEFAULT_TOOL_LIMIT_FALLBACK
     )

@@ -63,6 +63,7 @@ from .const import (
     CONF_SERVICE_TIER,
     CONF_SHORTEN_TOOL_CALL_ID,
     CONF_TEMPERATURE,
+    CONF_TOOL_CALL_LIMIT_GRACE,
     CONF_TOOL_ERROR_REPORTING,
     CONF_TOOL_RESULT_PAGE_TOKENS,
     CONF_TOOL_RESULT_PAGINATION,
@@ -91,6 +92,7 @@ from .const import (
     DEFAULT_SERVICE_TIER,
     DEFAULT_SHORTEN_TOOL_CALL_ID,
     DEFAULT_TEMPERATURE,
+    DEFAULT_TOOL_CALL_LIMIT_GRACE,
     DEFAULT_TOOL_ERROR_REPORTING,
     DEFAULT_TOOL_RESULT_PAGE_TOKENS,
     DEFAULT_TOOL_RESULT_PAGINATION,
@@ -1113,6 +1115,10 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
             DEFAULT_MAX_FUNCTION_CALLS_PER_CONVERSATION,
         )
+        tool_limit_grace = max(
+            0,
+            int(options.get(CONF_TOOL_CALL_LIMIT_GRACE, DEFAULT_TOOL_CALL_LIMIT_GRACE)),
+        )
         shorten_tool_call_id = options.get(
             CONF_SHORTEN_TOOL_CALL_ID,
             DEFAULT_SHORTEN_TOOL_CALL_ID,
@@ -1419,6 +1425,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
         token_usage = _RequestTokenUsage()
         context_function_called = False
         tool_calls_used = 0
+        rejected_tool_calls = 0
 
         def _prune_tool_media() -> None:
             nonlocal tool_media_parts
@@ -1434,12 +1441,13 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                     if call_id in retained_result_ids
                 }
 
-        for n_requests in range(MAX_TOOL_ITERATIONS):
+        max_tool_iterations = max(MAX_TOOL_ITERATIONS, max_function_calls + 1)
+        for n_requests in range(max_tool_iterations + tool_limit_grace):
             # Reserve the final iteration for a response even if the backend
             # repeatedly asks for tools or the configured limit is unlimited.
             final_request = bool(tools) and (
                 (0 <= max_function_calls <= tool_calls_used)
-                or n_requests == MAX_TOOL_ITERATIONS - 1
+                or n_requests >= max_tool_iterations - 1
             )
             if final_request:
                 tool_kwargs["tool_choice"] = "none"
@@ -1577,19 +1585,27 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 chat_log, stream, token_usage, used_tool_call_ids
             )
 
-            async def _tool_limit_response_text() -> str:
-                fallback = await async_get_tool_limit_fallback(self.hass, language)
+            async def _tool_limit_response_text(*, ignored_limit: bool = False) -> str:
+                fallback = await async_get_tool_limit_fallback(
+                    self.hass, language, ignored_limit=ignored_limit
+                )
                 if structure is not None:
                     raise HomeAssistantError(fallback)
                 self._set_current_activity("responding")
                 return fallback
 
+            final_attempt: dict[str, int] = {"rejected": 0, "literal": 0}
+
             async def _final_response_stream(
                 source: AsyncGenerator[
-                    conversation.AssistantContentDeltaDict | conversation.ToolResultContentDeltaDict
+                    conversation.AssistantContentDeltaDict
+                    | conversation.ToolResultContentDeltaDict
                 ],
+                attempt: dict[str, int],
+                remaining: int,
             ) -> AsyncGenerator[
-                conversation.AssistantContentDeltaDict | conversation.ToolResultContentDeltaDict
+                conversation.AssistantContentDeltaDict
+                | conversation.ToolResultContentDeltaDict
             ]:
                 """Buffer the final response so literal tool calls are not shown."""
                 try:
@@ -1603,27 +1619,46 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 text = "".join(
                     str(delta.get("content") or "") for delta in deltas
                 ).strip()
-                requested_tools = any(delta.get("tool_calls") for delta in deltas)
-                if not text or _LITERAL_TOOL_CALL.fullmatch(text):
+                requested_tools = sum(
+                    len(delta.get("tool_calls") or []) for delta in deltas
+                )
+                literal_tool = bool(text and _LITERAL_TOOL_CALL.fullmatch(text))
+                rejected = requested_tools or int(literal_tool)
+                if rejected and rejected <= remaining:
+                    attempt["rejected"] = rejected
+                    if literal_tool and not requested_tools:
+                        attempt["literal"] = 1
+                        return
+                    for delta in deltas:
+                        if "content" not in delta:
+                            yield delta
+                    return
+                if not text or literal_tool:
                     _LOGGER.warning("Model did not provide a usable tool-limit answer")
-                    fallback = await _tool_limit_response_text()
+                    fallback = await _tool_limit_response_text(
+                        ignored_limit=bool(rejected)
+                    )
                     yield {"role": "assistant"}
                     yield {"content": fallback}
                     return
                 if requested_tools and structure is not None:
-                    await _tool_limit_response_text()
+                    await _tool_limit_response_text(ignored_limit=True)
                 for delta in deltas:
                     if requested_tools and ("tool_calls" in delta or "native" in delta):
                         continue
                     yield delta
                 if requested_tools:
                     _LOGGER.warning("Model requested tools after the tool limit")
-                    fallback = await _tool_limit_response_text()
+                    fallback = await _tool_limit_response_text(ignored_limit=True)
                     yield {"content": f"\n\n{fallback}"}
 
             async for content in chat_log.async_add_delta_content_stream(
                 self.entity_id,
-                _final_response_stream(transformed_stream)
+                _final_response_stream(
+                    transformed_stream,
+                    final_attempt,
+                    max(0, tool_limit_grace - rejected_tool_calls),
+                )
                 if final_request
                 else transformed_stream,
             ):
@@ -1632,6 +1667,10 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                     and content.tool_calls
                 ):
                     pending_tool_calls.extend(content.tool_calls)
+
+            rejected_tool_calls += final_attempt["rejected"]
+            if final_attempt["literal"]:
+                continue
 
             if pending_tool_calls:
                 _LOGGER.info("Response Tool Calls %s", pending_tool_calls)
@@ -1648,7 +1687,9 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 and (recall_result is None or recall_result["total_pages"] <= 1)
             )
             for tool_input in pending_tool_calls:
-                if 0 <= max_function_calls <= tool_calls_used:
+                if final_request or 0 <= max_function_calls <= tool_calls_used:
+                    if not final_request:
+                        rejected_tool_calls += 1
                     _pop_final_response(tool_input)
                     chat_log.async_add_assistant_content_without_tools(
                         _make_tool_result_content(
