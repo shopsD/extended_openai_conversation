@@ -39,6 +39,9 @@
             "tool_limit_ignored": {
                 "description": "에이전트가 도구 호출 제한 이후에도 계속 도구를 요청하여 턴이 중지되었습니다."
             },
+            "reasoning_loop_message": {
+                "description": "추론 반복이 감지되어 에이전트의 턴이 중지되었습니다."
+            },
             "tool_limit_fallback": {
                 "description": "이번 턴의 도구 호출 제한에 도달해 에이전트가 최종 응답을 제공하지 못했습니다."
             },
@@ -195,6 +198,8 @@
                         "tool_result_ttl_time": "도구 결과 스냅샷 수명 (시간)",
                         "context_compaction_target": "압축 프롬프트 목표",
                         "activity_history_turns": "보관할 활동 턴 수",
+                        "reasoning_loop_detection": "추론 반복 감지",
+                        "reasoning_loop_repetitions": "중지하기까지 정확한 반복 횟수",
                         "context_compaction_intra_turn": "턴 내 컨텍스트 압축 활성화",
                         "clear_embedding_history": "저장할 때 이 에이전트의 저장된 아카이브 지우기",
                         "clear_intra_turn_embeddings": "저장할 때 임시 턴 내 컨텍스트 삭제",
@@ -214,6 +219,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "추론이 그대로 반복되면 턴을 중지합니다.",
+                        "reasoning_loop_repetitions": "턴을 중지하는 데 필요한 정확한 반복 횟수입니다.",
                         "cancel_active_conversation": "같은 대화의 새 메시지가 활성 차례를 취소하고 대체하도록 허용합니다. 이미 완료된 작업과 도구 호출은 되돌릴 수 없습니다.",
                         "tool_error_reporting": "도구 호출이 실패할 때 에이전트에 반환할 오류 정보의 수준을 선택합니다. 전체 세부 정보는 항상 Home Assistant에 기록됩니다.",
                         "tool_result_pagination": "큰 도구 결과를 메모리에 보관하고 에이전트가 결과를 작은 페이지로 나누어 조회할 수 있게 합니다.",
@@ -284,6 +291,8 @@
                         "tool_result_ttl_time": "도구 결과 스냅샷 수명 (시간)",
                         "context_compaction_target": "압축 프롬프트 목표",
                         "activity_history_turns": "보관할 활동 턴 수",
+                        "reasoning_loop_detection": "추론 반복 감지",
+                        "reasoning_loop_repetitions": "중지하기까지 정확한 반복 횟수",
                         "context_compaction_intra_turn": "턴 내 컨텍스트 압축 활성화",
                         "clear_embedding_history": "저장할 때 이 에이전트의 저장된 아카이브 지우기",
                         "clear_intra_turn_embeddings": "저장할 때 임시 턴 내 컨텍스트 삭제",
@@ -303,6 +312,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "추론이 그대로 반복되면 턴을 중지합니다.",
+                        "reasoning_loop_repetitions": "턴을 중지하는 데 필요한 정확한 반복 횟수입니다.",
                         "tool_error_reporting": "도구 호출이 실패할 때 에이전트에 반환할 오류 정보의 수준을 선택합니다. 전체 세부 정보는 항상 Home Assistant에 기록됩니다.",
                         "tool_result_pagination": "큰 도구 결과를 메모리에 보관하고 에이전트가 결과를 작은 페이지로 나누어 조회할 수 있게 합니다.",
                         "tool_result_page_tokens": "메타데이터를 포함한 페이지당 최대 예상 토큰 수입니다. 사용 가능한 요청 컨텍스트에 맞게 페이지가 작아질 수 있습니다.",

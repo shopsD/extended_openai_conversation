@@ -39,6 +39,9 @@
             "tool_limit_ignored": {
                 "description": "Ο πράκτορας συνέχισε να ζητά εργαλεία μετά το όριο κλήσεων και ο γύρος τερματίστηκε."
             },
+            "reasoning_loop_message": {
+                "description": "Εντοπίστηκε βρόχος συλλογισμού και ο γύρος του πράκτορα τερματίστηκε."
+            },
             "tool_limit_fallback": {
                 "description": "Το όριο κλήσεων εργαλείων για αυτόν τον γύρο εξαντλήθηκε και ο πράκτορας δεν μπόρεσε να δώσει τελική απάντηση."
             },
@@ -195,6 +198,8 @@
                         "tool_result_ttl_time": "Διάρκεια στιγμιότυπου εργαλείου (χρόνος)",
                         "context_compaction_target": "Στόχος συμπτυγμένης προτροπής",
                         "activity_history_turns": "Διατήρηση γύρων δραστηριότητας",
+                        "reasoning_loop_detection": "Εντοπισμός βρόχων συλλογισμού",
+                        "reasoning_loop_repetitions": "Ακριβείς επαναλήψεις πριν τον τερματισμό",
                         "context_compaction_intra_turn": "Ενεργοποίηση συμπύκνωσης περιεχομένου εντός της ίδιας σειράς",
                         "clear_embedding_history": "Εκκαθάριση των αρχείων αυτού του πράκτορα κατά την αποθήκευση",
                         "clear_intra_turn_embeddings": "Εκκαθάριση προσωρινού περιεχομένου εντός γύρου κατά την αποθήκευση",
@@ -214,6 +219,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Τερματίζει τον γύρο όταν ο συλλογισμός επαναλαμβάνεται ακριβώς.",
+                        "reasoning_loop_repetitions": "Αριθμός ακριβών επαναλήψεων πριν τον τερματισμό.",
                         "cancel_active_conversation": "Επιτρέπει σε ένα νέο μήνυμα στην ίδια συνομιλία να ακυρώσει και να αντικαταστήσει την ενεργή σειρά. Ενέργειες και κλήσεις εργαλείων που έχουν ήδη ολοκληρωθεί δεν μπορούν να αναιρεθούν.",
                         "tool_error_reporting": "Επιλέξτε πόσες πληροφορίες σφάλματος επιστρέφονται στον πράκτορα όταν αποτυγχάνει μια κλήση εργαλείου. Οι πλήρεις λεπτομέρειες καταγράφονται πάντα στο Home Assistant.",
                         "tool_result_pagination": "Διατήρηση μεγάλων αποτελεσμάτων εργαλείων στη μνήμη και δυνατότητα προβολής του αποτελέσματος από τον πράκτορα σε μικρότερες σελίδες.",
@@ -284,6 +291,8 @@
                         "tool_result_ttl_time": "Διάρκεια στιγμιότυπου εργαλείου (χρόνος)",
                         "context_compaction_target": "Στόχος συμπτυγμένης προτροπής",
                         "activity_history_turns": "Διατήρηση γύρων δραστηριότητας",
+                        "reasoning_loop_detection": "Εντοπισμός βρόχων συλλογισμού",
+                        "reasoning_loop_repetitions": "Ακριβείς επαναλήψεις πριν τον τερματισμό",
                         "context_compaction_intra_turn": "Ενεργοποίηση συμπύκνωσης περιεχομένου εντός της ίδιας σειράς",
                         "clear_embedding_history": "Εκκαθάριση των αρχείων αυτού του πράκτορα κατά την αποθήκευση",
                         "clear_intra_turn_embeddings": "Εκκαθάριση προσωρινού περιεχομένου εντός γύρου κατά την αποθήκευση",
@@ -303,6 +312,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Τερματίζει τον γύρο όταν ο συλλογισμός επαναλαμβάνεται ακριβώς.",
+                        "reasoning_loop_repetitions": "Αριθμός ακριβών επαναλήψεων πριν τον τερματισμό.",
                         "tool_error_reporting": "Επιλέξτε πόσες πληροφορίες σφάλματος επιστρέφονται στον πράκτορα όταν αποτυγχάνει μια κλήση εργαλείου. Οι πλήρεις λεπτομέρειες καταγράφονται πάντα στο Home Assistant.",
                         "tool_result_pagination": "Διατήρηση μεγάλων αποτελεσμάτων εργαλείων στη μνήμη και δυνατότητα προβολής του αποτελέσματος από τον πράκτορα σε μικρότερες σελίδες.",
                         "tool_result_page_tokens": "Μέγιστα εκτιμώμενα token ανά σελίδα μαζί με τα μεταδεδομένα. Οι σελίδες μπορεί να μικρύνουν για να χωρέσουν στο αίτημα.",

@@ -222,6 +222,8 @@ Each conversation and AI Task agent has an activity sensor. Its `active_conversa
 
 Reasoning is a list containing one entry for each model response that provided it.
 
+The advanced agent settings can optionally detect reasoning loops. This is off by default. When enabled, the detector looks for exact repeated reasoning and matching sequences of tool calls and results. The repetition threshold defaults to 3. Detection uses a bounded recent window, so it may not catch every loop. If it stops a turn, the activity history records `reasoning_loop` and the conversation receives a notice. Completed tool actions cannot be undone.
+
 The activity is `checking_context` while the integration checks how to reduce the request, `compacting` while it summarises or archives history, and `paginating` while it snapshots tool results.
 
 To cancel a particular active turn, call the `extended_openai_conversation.cancel_turn` action with its agent entity ID and conversation ID:

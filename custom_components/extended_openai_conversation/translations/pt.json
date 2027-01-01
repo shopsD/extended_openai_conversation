@@ -39,6 +39,9 @@
             "tool_limit_ignored": {
                 "description": "O agente continuou a pedir ferramentas após o limite de chamadas e o turno foi interrompido."
             },
+            "reasoning_loop_message": {
+                "description": "Foi detetado um ciclo de raciocínio e o turno do agente foi interrompido."
+            },
             "tool_limit_fallback": {
                 "description": "O limite de chamadas de ferramentas desta interação foi atingido e o agente não conseguiu fornecer uma resposta final."
             },
@@ -195,6 +198,8 @@
                         "tool_result_ttl_time": "Validade dos snapshots de ferramentas (tempo)",
                         "context_compaction_target": "Objetivo do prompt compactado",
                         "activity_history_turns": "Turnos de atividade guardados",
+                        "reasoning_loop_detection": "Detetar ciclos de raciocínio",
+                        "reasoning_loop_repetitions": "Repetições exatas antes de parar",
                         "context_compaction_intra_turn": "Ativar compactação de contexto durante o turno",
                         "clear_embedding_history": "Limpar os arquivos guardados deste agente ao guardar",
                         "clear_intra_turn_embeddings": "Limpar contexto temporário durante o turno ao guardar",
@@ -214,6 +219,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Interrompe o turno quando o raciocínio se repete exatamente.",
+                        "reasoning_loop_repetitions": "Número de repetições exatas necessárias para interromper o turno.",
                         "cancel_active_conversation": "Permite que uma nova mensagem na mesma conversa cancele e substitua o turno ativo. As ações e chamadas de ferramentas já concluídas não podem ser anuladas.",
                         "tool_error_reporting": "Escolha a quantidade de informação de erro devolvida ao agente quando uma chamada de ferramenta falha. Os detalhes completos são sempre registados no Home Assistant.",
                         "tool_result_pagination": "Guardar resultados extensos das ferramentas na memória e permitir ao agente consultar o resultado em páginas mais pequenas.",
@@ -284,6 +291,8 @@
                         "tool_result_ttl_time": "Validade dos snapshots de ferramentas (tempo)",
                         "context_compaction_target": "Objetivo do prompt compactado",
                         "activity_history_turns": "Turnos de atividade guardados",
+                        "reasoning_loop_detection": "Detetar ciclos de raciocínio",
+                        "reasoning_loop_repetitions": "Repetições exatas antes de parar",
                         "context_compaction_intra_turn": "Ativar compactação de contexto durante o turno",
                         "clear_embedding_history": "Limpar os arquivos guardados deste agente ao guardar",
                         "clear_intra_turn_embeddings": "Limpar contexto temporário durante o turno ao guardar",
@@ -303,6 +312,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Interrompe o turno quando o raciocínio se repete exatamente.",
+                        "reasoning_loop_repetitions": "Número de repetições exatas necessárias para interromper o turno.",
                         "tool_error_reporting": "Escolha a quantidade de informação de erro devolvida ao agente quando uma chamada de ferramenta falha. Os detalhes completos são sempre registados no Home Assistant.",
                         "tool_result_pagination": "Guardar resultados extensos das ferramentas na memória e permitir ao agente consultar o resultado em páginas mais pequenas.",
                         "tool_result_page_tokens": "Máximo estimado de tokens por página, incluindo metadados. As páginas podem ser menores para caber no contexto disponível.",

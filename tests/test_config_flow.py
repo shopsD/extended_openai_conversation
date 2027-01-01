@@ -2717,6 +2717,34 @@ async def test_ai_task_advanced_schema_omits_conversation_cancellation(hass):
     "handler_type",
     [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
 )
+async def test_agent_reasoning_loop_options_are_disabled_by_default(hass, handler_type):
+    """Both agent types expose an opt-in detector and repetition threshold."""
+    handler = handler_type()
+    handler.hass = hass
+    handler.context = {"source": "reconfigure"}
+    handler.options = {}
+    handler._temp_data = {CONF_CHAT_MODEL: "gpt-4o-mini"}
+    entry = MagicMock()
+    entry.data = {}
+    handler._get_entry = MagicMock(return_value=entry)
+    handler.async_show_form = MagicMock(return_value={"type": "form"})
+
+    await handler.async_step_advanced()
+
+    schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    keys = {getattr(key, "schema", key): key for key in schema}
+    assert keys["reasoning_loop_detection"].default() is False
+    threshold = keys["reasoning_loop_repetitions"]
+    assert threshold.default() == 3
+    assert schema[threshold](2) == 2
+    with pytest.raises(vol.Invalid):
+        schema[threshold](1)
+
+
+@pytest.mark.parametrize(
+    "handler_type",
+    [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
+)
 async def test_agent_advanced_schema_retrieval_retention(hass, handler_type):
     """Both agent types expose shared retention for embedding retrieval."""
     handler = handler_type()

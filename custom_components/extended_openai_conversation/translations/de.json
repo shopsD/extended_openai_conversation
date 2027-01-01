@@ -39,6 +39,9 @@
             "tool_limit_ignored": {
                 "description": "Der Agent forderte nach Erreichen des Werkzeugaufruflimits weiter Werkzeuge an. Die Runde wurde beendet."
             },
+            "reasoning_loop_message": {
+                "description": "Eine Denkschleife wurde erkannt und der Durchgang des Agenten beendet."
+            },
             "tool_limit_fallback": {
                 "description": "Das Werkzeugaufruflimit für diese Runde wurde erreicht und der Agent konnte keine abschließende Antwort erstellen."
             },
@@ -195,6 +198,8 @@
                         "tool_result_ttl_time": "Lebensdauer der Werkzeugergebnis-Snapshots (Zeit)",
                         "context_compaction_target": "Zielgröße des kompaktierten Prompts",
                         "activity_history_turns": "Aufbewahrte Aktivitätsdurchgänge",
+                        "reasoning_loop_detection": "Denkschleifen erkennen",
+                        "reasoning_loop_repetitions": "Exakte Wiederholungen bis zum Abbruch",
                         "context_compaction_intra_turn": "Kontextkomprimierung innerhalb eines Durchgangs aktivieren",
                         "clear_embedding_history": "Gespeicherte Archive dieses Agenten beim Speichern löschen",
                         "clear_intra_turn_embeddings": "Temporären Intra-Turn-Kontext beim Speichern löschen",
@@ -214,6 +219,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Beendet die Runde bei exakt wiederholten Gedankengängen.",
+                        "reasoning_loop_repetitions": "Anzahl exakter Wiederholungen bis zum Abbruch.",
                         "cancel_active_conversation": "Erlaubt einer neuen Nachricht in derselben Unterhaltung, den aktiven Gesprächsschritt abzubrechen und zu ersetzen. Bereits ausgeführte Aktionen und Werkzeugaufrufe können nicht rückgängig gemacht werden.",
                         "tool_error_reporting": "Wähle, wie viele Fehlerinformationen bei einem fehlgeschlagenen Tool-Aufruf an den Agenten zurückgegeben werden. Vollständige Details werden immer in Home Assistant protokolliert.",
                         "tool_result_pagination": "Große Werkzeugergebnisse im Arbeitsspeicher halten und dem Agenten ermöglichen, das Ergebnis in kleineren Seiten abzurufen.",
@@ -284,6 +291,8 @@
                         "tool_result_ttl_time": "Lebensdauer der Werkzeugergebnis-Snapshots (Zeit)",
                         "context_compaction_target": "Zielgröße des kompaktierten Prompts",
                         "activity_history_turns": "Aufbewahrte Aktivitätsdurchgänge",
+                        "reasoning_loop_detection": "Denkschleifen erkennen",
+                        "reasoning_loop_repetitions": "Exakte Wiederholungen bis zum Abbruch",
                         "context_compaction_intra_turn": "Kontextkomprimierung innerhalb eines Durchgangs aktivieren",
                         "clear_embedding_history": "Gespeicherte Archive dieses Agenten beim Speichern löschen",
                         "clear_intra_turn_embeddings": "Temporären Intra-Turn-Kontext beim Speichern löschen",
@@ -303,6 +312,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Beendet die Runde bei exakt wiederholten Gedankengängen.",
+                        "reasoning_loop_repetitions": "Anzahl exakter Wiederholungen bis zum Abbruch.",
                         "tool_error_reporting": "Wähle, wie viele Fehlerinformationen bei einem fehlgeschlagenen Tool-Aufruf an den Agenten zurückgegeben werden. Vollständige Details werden immer in Home Assistant protokolliert.",
                         "tool_result_pagination": "Große Werkzeugergebnisse im Arbeitsspeicher halten und dem Agenten ermöglichen, das Ergebnis in kleineren Seiten abzurufen.",
                         "tool_result_page_tokens": "Maximale geschätzte Token pro Seite einschließlich Metadaten. Seiten können an den verfügbaren Kontext angepasst werden.",

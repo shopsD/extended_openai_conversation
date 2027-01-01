@@ -39,6 +39,9 @@
             "tool_limit_ignored": {
                 "description": "L'agente ha continuato a richiedere strumenti dopo il limite di chiamate e il turno è stato interrotto."
             },
+            "reasoning_loop_message": {
+                "description": "È stato rilevato un ciclo di ragionamento e il turno dell'agente è stato interrotto."
+            },
             "tool_limit_fallback": {
                 "description": "È stato raggiunto il limite di chiamate agli strumenti per questo turno e l'agente non ha potuto fornire una risposta finale."
             },
@@ -195,6 +198,8 @@
                         "tool_result_ttl_time": "Durata degli snapshot degli strumenti (tempo)",
                         "context_compaction_target": "Obiettivo del prompt compattato",
                         "activity_history_turns": "Turni di attività conservati",
+                        "reasoning_loop_detection": "Rileva cicli di ragionamento",
+                        "reasoning_loop_repetitions": "Ripetizioni esatte prima dell’interruzione",
                         "context_compaction_intra_turn": "Abilita la compattazione del contesto nello stesso turno",
                         "clear_embedding_history": "Cancella gli archivi memorizzati di questo agente al salvataggio",
                         "clear_intra_turn_embeddings": "Elimina il contesto temporaneo intra-turno al salvataggio",
@@ -214,6 +219,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Interrompe il turno quando il ragionamento si ripete esattamente.",
+                        "reasoning_loop_repetitions": "Numero di ripetizioni esatte necessarie per interrompere il turno.",
                         "cancel_active_conversation": "Consente a un nuovo messaggio nella stessa conversazione di annullare e sostituire il turno attivo. Le azioni e le chiamate agli strumenti già completate non possono essere annullate.",
                         "tool_error_reporting": "Scegli quante informazioni sull’errore restituire all’agente quando una chiamata a uno strumento non riesce. I dettagli completi vengono sempre registrati in Home Assistant.",
                         "tool_result_pagination": "Conserva i risultati voluminosi degli strumenti in memoria e consente all’agente di consultare il risultato in pagine più piccole.",
@@ -284,6 +291,8 @@
                         "tool_result_ttl_time": "Durata degli snapshot degli strumenti (tempo)",
                         "context_compaction_target": "Obiettivo del prompt compattato",
                         "activity_history_turns": "Turni di attività conservati",
+                        "reasoning_loop_detection": "Rileva cicli di ragionamento",
+                        "reasoning_loop_repetitions": "Ripetizioni esatte prima dell’interruzione",
                         "context_compaction_intra_turn": "Abilita la compattazione del contesto nello stesso turno",
                         "clear_embedding_history": "Cancella gli archivi memorizzati di questo agente al salvataggio",
                         "clear_intra_turn_embeddings": "Elimina il contesto temporaneo intra-turno al salvataggio",
@@ -303,6 +312,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Interrompe il turno quando il ragionamento si ripete esattamente.",
+                        "reasoning_loop_repetitions": "Numero di ripetizioni esatte necessarie per interrompere il turno.",
                         "tool_error_reporting": "Scegli quante informazioni sull’errore restituire all’agente quando una chiamata a uno strumento non riesce. I dettagli completi vengono sempre registrati in Home Assistant.",
                         "tool_result_pagination": "Conserva i risultati voluminosi degli strumenti in memoria e consente all’agente di consultare il risultato in pagine più piccole.",
                         "tool_result_page_tokens": "Numero massimo stimato di token per pagina, inclusi i metadati. Le pagine possono essere ridotte in base al contesto disponibile.",
