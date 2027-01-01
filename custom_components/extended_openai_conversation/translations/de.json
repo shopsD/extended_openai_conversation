@@ -1,4 +1,22 @@
 {
+    "entity": {
+        "sensor": {
+            "activity": {
+                "state": {
+                    "idle": "Inaktiv",
+                    "active": "Aktiv",
+                    "thinking": "Denkt nach",
+                    "executing": "Führt eine Funktion aus",
+                    "checking_context": "Prüft den Gesprächskontext",
+                    "compacting": "Komprimiert den Gesprächsverlauf",
+                    "paginating": "Teilt Werkzeugergebnisse in Seiten",
+                    "recalling": "Ruft Kontext ab",
+                    "responding": "Antwortet",
+                    "error": "Fehler"
+                }
+            }
+        }
+    },
     "config": {
         "error": {
             "invalid_embeddings": "Der Embeddings-Endpunkt hat kein gültiges Embedding zurückgegeben.",

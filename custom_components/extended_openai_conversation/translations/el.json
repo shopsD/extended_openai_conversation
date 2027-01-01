@@ -1,4 +1,22 @@
 {
+    "entity": {
+        "sensor": {
+            "activity": {
+                "state": {
+                    "idle": "Ανενεργός",
+                    "active": "Ενεργός",
+                    "thinking": "Σκέφτεται",
+                    "executing": "Εκτελεί συνάρτηση",
+                    "checking_context": "Ελέγχει το πλαίσιο συνομιλίας",
+                    "compacting": "Συμπτύσσει τη συνομιλία",
+                    "paginating": "Χωρίζει τα αποτελέσματα εργαλείων σε σελίδες",
+                    "recalling": "Ανακαλεί πλαίσιο",
+                    "responding": "Απαντά",
+                    "error": "Σφάλμα"
+                }
+            }
+        }
+    },
     "config": {
         "error": {
             "invalid_embeddings": "Το τελικό σημείο embeddings δεν επέστρεψε έγκυρο embedding.",

@@ -1,4 +1,22 @@
 {
+    "entity": {
+        "sensor": {
+            "activity": {
+                "state": {
+                    "idle": "Inactief",
+                    "active": "Actief",
+                    "thinking": "Denkt na",
+                    "executing": "Functie uitvoeren",
+                    "checking_context": "Gesprekscontext controleren",
+                    "compacting": "Gesprek comprimeren",
+                    "paginating": "Toolresultaten pagineren",
+                    "recalling": "Context ophalen",
+                    "responding": "Bezig met antwoorden",
+                    "error": "Fout"
+                }
+            }
+        }
+    },
     "config": {
         "error": {
             "invalid_embeddings": "Het embeddings-eindpunt heeft geen geldige embedding teruggegeven.",
