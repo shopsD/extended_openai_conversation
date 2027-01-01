@@ -98,7 +98,7 @@ class AgentActivitySensor(SensorEntity):
                 conversation_id: {
                     "activity": turn.activity,
                     "function": turn.function,
-                    "reasoning": turn.reasoning,
+                    "reasoning": list(turn.reasoning),
                 }
                 for conversation_id, turn in self._activity.conversations.items()
             },

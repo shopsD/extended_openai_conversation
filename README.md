@@ -121,6 +121,7 @@ options and two new options.
 - `Maximum Function Calls Per Conversation`: limit the number of function calls
   in a single conversation. (Sometimes function is called over and over again,
   possibly running into infinite loop)
+  The limit resets for each user turn and counts each call in a parallel batch.
 - `Extra body`: a Jinja-templatable JSON string merged into the chat
   completions request body — passthrough for OpenAI-compatible backends
   (Ollama, llama.cpp, vLLM, LM Studio) that accept provider-specific fields
@@ -212,6 +213,8 @@ The integration will perform compaction based on the specified compaction strate
 ### Agent activity and cancellation
 
 Each conversation and AI Task agent has an activity sensor. Its `active_conversations` attribute lists current turns by conversation ID, including the current activity, function name, and reasoning when the provider supplies it. Its `turn_history` attribute contains recent completed, cancelled, or failed turns. These attributes are kept in memory and excluded from Recorder. The advanced agent setting **Activity history turns** controls how many completed turns are retained. Set it to zero to disable turn history.
+
+Reasoning is a list containing one entry for each model response that provided it.
 
 The activity is `checking_context` while the integration checks how to reduce the request, `compacting` while it summarises or archives history, and `paginating` while it snapshots tool results.
 

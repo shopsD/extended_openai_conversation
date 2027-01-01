@@ -36,6 +36,9 @@
             "unknown": "Erro desconhecido"
         },
         "step": {
+            "tool_limit_fallback": {
+                "description": "O limite de chamadas de ferramentas desta interação foi atingido e o agente não conseguiu fornecer uma resposta final."
+            },
             "embeddings_endpoint": {
                 "title": "Configurar endpoint de embeddings",
                 "description": "Configure um endpoint de embeddings opcional compatível com OpenAI. Um pedido real valida as credenciais, o URL e o modelo.\n\nMemórias arquivadas armazenadas: {stored_memory_count}\nMemórias temporárias durante o turno: {temporary_memory_count}",

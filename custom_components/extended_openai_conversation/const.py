@@ -391,6 +391,10 @@ decisions, unresolved requests, identifiers, and material tool results. Preserve
 and do not invent details. Omit greetings, repetition, and superseded information. Return only
 the summary, using the language or languages of the transcript."""
 DEFAULT_CONTEXT_COMPACTION_SUMMARY_PREFIX = "Summary of earlier conversation:"
+DEFAULT_TOOL_LIMIT_FALLBACK = (
+    "The tool-call limit for this turn was reached, and the agent couldn't "
+    "provide a final response."
+)
 DEFAULT_CONTEXT_COMPACTION_TOKEN_LIMIT = (
     "Keep the summary within {max_summary_tokens} tokens."
 )

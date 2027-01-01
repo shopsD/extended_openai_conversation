@@ -36,6 +36,9 @@
             "unknown": "Nieznany błąd"
         },
         "step": {
+            "tool_limit_fallback": {
+                "description": "Osiągnięto limit wywołań narzędzi w tej turze i agent nie mógł udzielić końcowej odpowiedzi."
+            },
             "embeddings_endpoint": {
                 "title": "Skonfiguruj punkt końcowy osadzania",
                 "description": "Skonfiguruj opcjonalny punkt końcowy osadzania zgodny z OpenAI. Rzeczywiste żądanie sprawdza dane uwierzytelniające, adres URL i model.\n\nStored archived memories: {stored_memory_count}\nTemporary intra-turn memories: {temporary_memory_count}",

@@ -36,6 +36,9 @@
             "unknown": "Errore imprevisto"
         },
         "step": {
+            "tool_limit_fallback": {
+                "description": "È stato raggiunto il limite di chiamate agli strumenti per questo turno e l'agente non ha potuto fornire una risposta finale."
+            },
             "embeddings_endpoint": {
                 "title": "Configura endpoint embedding",
                 "description": "Configura un endpoint embedding compatibile con OpenAI facoltativo. Una richiesta reale verifica credenziali, URL e modello.\n\nMemorie archiviate memorizzate: {stored_memory_count}\nMemorie temporanee intra-turno: {temporary_memory_count}",

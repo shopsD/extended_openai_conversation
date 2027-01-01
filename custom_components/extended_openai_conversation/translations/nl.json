@@ -36,6 +36,9 @@
             "unknown": "Onverwachte fout"
         },
         "step": {
+            "tool_limit_fallback": {
+                "description": "De limiet voor toolaanroepen in deze beurt is bereikt en de agent kon geen definitief antwoord geven."
+            },
             "embeddings_endpoint": {
                 "title": "Embeddings-eindpunt configureren",
                 "description": "Configureer een optioneel OpenAI-compatibel embeddings-eindpunt. Een echte embeddingaanvraag controleert de referenties, URL en het model.\n\nStored archived memories: {stored_memory_count}\nTemporary intra-turn memories: {temporary_memory_count}",

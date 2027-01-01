@@ -36,6 +36,9 @@
             "unknown": "Erro desconhecido"
         },
         "step": {
+            "tool_limit_fallback": {
+                "description": "O limite de chamadas de ferramentas deste turno foi atingido e o agente não conseguiu fornecer uma resposta final."
+            },
             "mcp_filter_tools": {
                 "data_description": {
                     "disabled_tools": "Ferramentas selecionadas para o filtro de ferramentas desativadas. No modo 'Selecionadas', as ferramentas selecionadas são desativadas. No modo 'Não selecionadas', todas as ferramentas, exceto as selecionadas, são desativadas."

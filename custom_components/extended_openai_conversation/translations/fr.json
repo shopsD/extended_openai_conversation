@@ -36,6 +36,9 @@
             "unknown": "Erreur inconnue"
         },
         "step": {
+            "tool_limit_fallback": {
+                "description": "La limite d’appels d’outils pour ce tour a été atteinte et l’agent n’a pas pu fournir de réponse finale."
+            },
             "embeddings_endpoint": {
                 "title": "Configurer le point de terminaison d'embeddings",
                 "description": "Configurez un point de terminaison d'embeddings compatible OpenAI facultatif. Une requête réelle vérifie les identifiants, l'URL et le modèle.\n\nMémoires archivées stockées : {stored_memory_count}\nMémoires temporaires intra-tour : {temporary_memory_count}",

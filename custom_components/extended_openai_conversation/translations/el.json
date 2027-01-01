@@ -36,6 +36,9 @@
             "unknown": "Απροσδόκητο σφάλμα"
         },
         "step": {
+            "tool_limit_fallback": {
+                "description": "Το όριο κλήσεων εργαλείων για αυτόν τον γύρο εξαντλήθηκε και ο πράκτορας δεν μπόρεσε να δώσει τελική απάντηση."
+            },
             "embeddings_endpoint": {
                 "title": "Ρύθμιση τελικού σημείου embeddings",
                 "description": "Ρυθμίστε ένα προαιρετικό τελικό σημείο embeddings συμβατό με OpenAI. Ένα πραγματικό αίτημα ελέγχει τα διαπιστευτήρια, τη διεύθυνση URL και το μοντέλο.\n\nStored archived memories: {stored_memory_count}\nTemporary intra-turn memories: {temporary_memory_count}",

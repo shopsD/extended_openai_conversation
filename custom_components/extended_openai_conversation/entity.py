@@ -132,6 +132,7 @@ from .helpers import (
     async_create_chat_completion,
     async_get_embedding_recall_prefix,
     async_get_mcp_default_prompt,
+    async_get_tool_limit_fallback,
     get_model_config,
 )
 from .mcp_client import MCPContextRenderer
@@ -145,6 +146,13 @@ _LOGGER = logging.getLogger(__name__)
 
 # Max number of back and forth with the LLM to generate a response
 MAX_TOOL_ITERATIONS = 20
+
+_TOOL_LIMIT_INSTRUCTION = (
+    "The tool-call limit for this turn has been reached. Do not call any more "
+    "tools. Give the user your best answer using the information already available, "
+    "and explain if you could not complete their request."
+)
+_LITERAL_TOOL_CALL = re.compile(r"(?:\s*<tool_call>.*?</tool_call>\s*)+", re.DOTALL)
 
 _NATIVE_TOOL_CALL_EXTRA_CONTENT_KEY = "tool_call_extra_content_by_id"
 _TOOL_ARGUMENT_PARSE_ERROR_KEY = "__eoaic_tool_argument_parse_error"
@@ -1046,7 +1054,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                         {
                             "conversation_id": conversation_id,
                             "outcome": outcome,
-                            "reasoning": turn.reasoning,
+                            "reasoning": list(turn.reasoning),
                         }
                     )
                     del activity.history[:-limit]
@@ -1073,6 +1081,19 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 if changed:
                     activity.flush_reasoning(notify=False)
                     activity.notify()
+                return
+
+    def _start_reasoning_response(self) -> None:
+        """Separate reasoning from successive model responses in this turn."""
+        runtime = self.entry.runtime_data
+        if not isinstance(runtime, OpenAIServiceRuntime):
+            return
+        activity = runtime.activities.agent(self.subentry.subentry_id)
+        task = asyncio.current_task()
+        for turn in activity.conversations.values():
+            if turn.task is task:
+                activity.flush_reasoning()
+                turn.reasoning_response_started = False
                 return
 
     async def _async_handle_chat_log(
@@ -1397,6 +1418,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
         # To prevent infinite loops, we limit the number of iterations
         token_usage = _RequestTokenUsage()
         context_function_called = False
+        tool_calls_used = 0
 
         def _prune_tool_media() -> None:
             nonlocal tool_media_parts
@@ -1413,10 +1435,22 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 }
 
         for n_requests in range(MAX_TOOL_ITERATIONS):
-            # Update tool_choice based on function call count
-            # -1 means unlimited function calls
-            if tools and 0 <= max_function_calls <= n_requests:
+            # Reserve the final iteration for a response even if the backend
+            # repeatedly asks for tools or the configured limit is unlimited.
+            final_request = bool(tools) and (
+                (0 <= max_function_calls <= tool_calls_used)
+                or n_requests == MAX_TOOL_ITERATIONS - 1
+            )
+            if final_request:
                 tool_kwargs["tool_choice"] = "none"
+                _LOGGER.info(
+                    "Tool-call or request-iteration limit reached; requesting a final answer"
+                )
+
+            def _request_messages() -> list[ChatCompletionMessageParam]:
+                if not final_request:
+                    return messages
+                return [*messages, {"role": "user", "content": _TOOL_LIMIT_INSTRUCTION}]
 
             threshold = int(
                 options.get(CONF_CONTEXT_THRESHOLD, DEFAULT_CONTEXT_THRESHOLD)
@@ -1433,7 +1467,10 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             while True:
                 estimated_prompt_tokens = _estimate_serialized_tokens(
                     _without_embedded_media(
-                        {"messages": messages, "tools": tool_kwargs.get("tools", [])}
+                        {
+                            "messages": _request_messages(),
+                            "tools": tool_kwargs.get("tools", []),
+                        }
                     )
                 )
                 if estimated_prompt_tokens + int(max_tokens) <= threshold:
@@ -1508,20 +1545,22 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                     "configured context threshold"
                 )
 
-            if _messages_contain_media(messages):
+            request_messages = _request_messages()
+            if _messages_contain_media(request_messages):
                 _LOGGER.info(
                     "Prompt for %s contains %s messages; media data omitted",
                     model,
-                    len(messages),
+                    len(request_messages),
                 )
             else:
-                _LOGGER.info("Prompt for %s: %s", model, json.dumps(messages))
+                _LOGGER.info("Prompt for %s: %s", model, json.dumps(request_messages))
 
+            self._start_reasoning_response()
             self._set_current_activity("thinking")
             stream = await async_create_chat_completion(
                 self._client,
                 self._unsupported_params.setdefault(model, set()),
-                messages=messages,
+                messages=request_messages,
                 **api_kwargs,
                 **tool_kwargs,
             )
@@ -1529,11 +1568,53 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             # Process stream and collect tool calls
             pending_tool_calls: list[llm.ToolInput] = []
 
+            transformed_stream = self._transform_stream(
+                chat_log, stream, token_usage, used_tool_call_ids
+            )
+
+            async def _tool_limit_response_text() -> str:
+                fallback = await async_get_tool_limit_fallback(self.hass, language)
+                if structure is not None:
+                    raise HomeAssistantError(fallback)
+                self._set_current_activity("responding")
+                return fallback
+
+            async def _final_response_stream() -> AsyncGenerator[
+                conversation.AssistantContentDeltaDict | conversation.ToolResultContentDeltaDict
+            ]:
+                """Buffer the final response so literal tool calls are not shown."""
+                try:
+                    deltas = [delta async for delta in transformed_stream]
+                except TokenLengthExceededError:
+                    _LOGGER.warning("Tool-limit final answer exceeded its token budget")
+                    fallback = await _tool_limit_response_text()
+                    yield {"role": "assistant"}
+                    yield {"content": fallback}
+                    return
+                text = "".join(
+                    str(delta.get("content") or "") for delta in deltas
+                ).strip()
+                requested_tools = any(delta.get("tool_calls") for delta in deltas)
+                if not text or _LITERAL_TOOL_CALL.fullmatch(text):
+                    _LOGGER.warning("Model did not provide a usable tool-limit answer")
+                    fallback = await _tool_limit_response_text()
+                    yield {"role": "assistant"}
+                    yield {"content": fallback}
+                    return
+                if requested_tools and structure is not None:
+                    await _tool_limit_response_text()
+                for delta in deltas:
+                    if requested_tools and ("tool_calls" in delta or "native" in delta):
+                        continue
+                    yield delta
+                if requested_tools:
+                    _LOGGER.warning("Model requested tools after the tool limit")
+                    fallback = await _tool_limit_response_text()
+                    yield {"content": f"\n\n{fallback}"}
+
             async for content in chat_log.async_add_delta_content_stream(
                 self.entity_id,
-                self._transform_stream(
-                    chat_log, stream, token_usage, used_tool_call_ids
-                ),
+                _final_response_stream() if final_request else transformed_stream,
             ):
                 if (
                     isinstance(content, conversation.AssistantContent)
@@ -1556,6 +1637,24 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 and (recall_result is None or recall_result["total_pages"] <= 1)
             )
             for tool_input in pending_tool_calls:
+                if 0 <= max_function_calls <= tool_calls_used:
+                    _pop_final_response(tool_input)
+                    chat_log.async_add_assistant_content_without_tools(
+                        _make_tool_result_content(
+                            self.entity_id,
+                            tool_input.id,
+                            tool_input.tool_name,
+                            {
+                                "error": {
+                                    "code": "tool_call_limit_reached",
+                                    "message": _TOOL_LIMIT_INSTRUCTION,
+                                }
+                            },
+                        )
+                    )
+                    use_final_responses = False
+                    continue
+                tool_calls_used += 1
                 self._set_current_activity("executing", tool_input.tool_name)
                 error_reporting = self.subentry.data.get(
                     CONF_TOOL_ERROR_REPORTING, DEFAULT_TOOL_ERROR_REPORTING

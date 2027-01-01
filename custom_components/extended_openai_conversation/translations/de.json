@@ -36,6 +36,9 @@
             "unknown": "Unbekannter Fehler"
         },
         "step": {
+            "tool_limit_fallback": {
+                "description": "Das Werkzeugaufruflimit für diese Runde wurde erreicht und der Agent konnte keine abschließende Antwort erstellen."
+            },
             "embeddings_endpoint": {
                 "title": "Embeddings-Endpunkt konfigurieren",
                 "description": "Konfiguriere einen optionalen OpenAI-kompatiblen Embeddings-Endpunkt. Zugangsdaten, URL und Modell werden mit einer echten Embedding-Anfrage geprüft.\n\nGespeicherte archivierte Erinnerungen: {stored_memory_count}\nTemporäre Intra-Turn-Erinnerungen: {temporary_memory_count}",

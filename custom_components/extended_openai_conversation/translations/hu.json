@@ -36,6 +36,9 @@
             "unknown": "Váratlan hiba"
         },
         "step": {
+            "tool_limit_fallback": {
+                "description": "Ebben a fordulóban elérte az eszközhívások korlátját, és az ügynök nem tudott végső választ adni."
+            },
             "embeddings_endpoint": {
                 "title": "Beágyazási végpont beállítása",
                 "description": "Állítson be egy opcionális, OpenAI-kompatibilis beágyazási végpontot. Egy valódi kérés ellenőrzi a hitelesítő adatokat, az URL-t és a modellt.\n\nStored archived memories: {stored_memory_count}\nTemporary intra-turn memories: {temporary_memory_count}",

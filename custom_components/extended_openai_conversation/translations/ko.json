@@ -36,6 +36,9 @@
             "unknown": "Unexpected error"
         },
         "step": {
+            "tool_limit_fallback": {
+                "description": "이번 턴의 도구 호출 제한에 도달해 에이전트가 최종 응답을 제공하지 못했습니다."
+            },
             "embeddings_endpoint": {
                 "title": "임베딩 엔드포인트 구성",
                 "description": "선택적인 OpenAI 호환 임베딩 엔드포인트를 구성합니다. 실제 임베딩 요청으로 자격 증명, URL 및 모델을 확인합니다.\n\nStored archived memories: {stored_memory_count}\nTemporary intra-turn memories: {temporary_memory_count}",
