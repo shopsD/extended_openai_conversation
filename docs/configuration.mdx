@@ -255,7 +255,7 @@ Enable **Advanced Options** in the configuration to access these model-specific 
 
     **Available when**: `compact` is selected
 
-    Sets the desired total context size, in estimated tokens, after compaction. The summary and retained recent messages must fit inside this target. A lower value leaves more room for subsequent conversation turns but requires a more concise summary.
+    Sets the desired size, in estimated tokens, of the summary and retained earlier conversation. The current turn is not included in this target. The complete request, including the current turn and response allowance, must still fit within the context threshold. A lower target leaves more room for conversation but requires a more concise summary.
 
     The target plus **Maximum tokens to return in response** must not exceed the agent's **Context Threshold**. The configuration flow reports this token-budget conflict separately from an invalid numeric target.
   </Accordion>
