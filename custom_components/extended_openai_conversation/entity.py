@@ -1166,7 +1166,6 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             runtime.recall_snapshots.advance_turn(self.subentry.subentry_id)
             runtime.tool_snapshots.advance_turn(self.subentry.subentry_id)
 
-        self._set_current_activity("recalling")
         (
             recalled_memories,
             close_recalled_memories,

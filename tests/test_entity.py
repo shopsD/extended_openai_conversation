@@ -1397,14 +1397,18 @@ async def test_embedding_recall_searches_the_current_agent_conversation():
     memory_store.async_has_memories = AsyncMock(return_value=True)
     memory_store.async_search = AsyncMock(return_value=[match])
 
-    with patch.object(
-        ExtendedOpenAIBaseLLMEntity,
-        "_embedding_runtime",
-        new_callable=PropertyMock,
-        return_value=(embedding_client, memory_store),
+    with (
+        patch.object(entity, "_set_current_activity") as set_activity,
+        patch.object(
+            ExtendedOpenAIBaseLLMEntity,
+            "_embedding_runtime",
+            new_callable=PropertyMock,
+            return_value=(embedding_client, memory_store),
+        ),
     ):
         matches, close_matches = await entity._async_recall_embedding_memories(chat_log)
 
+    set_activity.assert_called_once_with("recalling")
     assert matches == [match]
     assert close_matches == []
     scope = EmbeddingMemoryScope(
@@ -1423,6 +1427,37 @@ async def test_embedding_recall_searches_the_current_agent_conversation():
         "embedding-model",
         excluded_turn_id=chat_log.content[-2].created.isoformat(),
     )
+
+
+@pytest.mark.parametrize("scenario", ["disabled", "unconfigured", "empty"])
+async def test_embedding_recall_does_not_report_activity_when_nothing_runs(scenario):
+    """Do not report recall when semantic recall cannot actually run."""
+    strategy = (
+        "compact" if scenario == "disabled" else CONTEXT_TRUNCATE_STRATEGY_RETRIEVE
+    )
+    entity = _entity_for_compaction(strategy)
+    entity.entry.entry_id = "endpoint-1"
+    entity.entry.data = {}
+    if scenario != "unconfigured":
+        entity.entry.data = {CONF_EMBEDDINGS: {CONF_EMBEDDINGS_MODEL: "embedding-model"}}
+    entity.subentry.subentry_id = "agent-1"
+    chat_log = _compaction_chat_log()
+    chat_log.conversation_id = "conversation-1"
+    embedding_client = MagicMock()
+    memory_store = MagicMock()
+    memory_store.async_has_memories = AsyncMock(return_value=False)
+
+    with (
+        patch.object(entity, "_set_current_activity") as set_activity,
+        patch.object(
+            ExtendedOpenAIBaseLLMEntity,
+            "_embedding_runtime",
+            new_callable=PropertyMock,
+            return_value=(embedding_client, memory_store),
+        ),
+    ):
+        assert await entity._async_recall_embedding_memories(chat_log) == ([], [])
+    set_activity.assert_not_called()
 
 
 async def test_embedding_recall_splits_oversized_query_and_merges_matches():
