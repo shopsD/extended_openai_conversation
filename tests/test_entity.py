@@ -2264,6 +2264,7 @@ async def test_compaction_uses_configured_prompt_and_preserves_recent_turns():
     )
 
     with (
+        patch.object(entity, "_set_current_activity") as set_activity,
         patch.object(
             ExtendedOpenAIBaseLLMEntity,
             "_client",
@@ -2293,6 +2294,7 @@ async def test_compaction_uses_configured_prompt_and_preserves_recent_turns():
         )
 
     assert changed is True
+    set_activity.assert_called_with("compacting")
     assert create_completion.await_args.kwargs["messages"][0]["content"].startswith(
         "Preserve every confirmed identifier."
     )
@@ -2389,6 +2391,80 @@ async def test_compaction_chunks_oversized_history_by_complete_turn():
     assert chat_log.content[-1].content == "Current response"
 
 
+async def test_compaction_attempts_a_group_above_the_estimated_threshold():
+    """An oversized group is sent alone, leaving the backend to accept it."""
+    entity = _entity_for_compaction()
+    groups = [
+        [conversation.UserContent(content="Large group " + "x" * 9000)],
+        [conversation.UserContent(content="A later small group")],
+    ]
+    create_completion = AsyncMock(
+        side_effect=[
+            SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content="First summary"))]
+            ),
+            SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content="Final summary"))]
+            ),
+        ]
+    )
+    with (
+        patch.object(
+            ExtendedOpenAIBaseLLMEntity,
+            "_client",
+            new_callable=PropertyMock,
+            return_value=MagicMock(),
+        ),
+        patch(
+            "custom_components.extended_openai_conversation.context_management.manager."
+            "async_create_chat_completion",
+            new=create_completion,
+        ),
+    ):
+        _prefix, summary = await entity._summarize_compaction_groups(
+            groups, 100, 1000, None
+        )
+
+    assert summary == "Final summary"
+    assert create_completion.await_count == 2
+    first_request = create_completion.await_args_list[0].kwargs["messages"]
+    assert "Large group" in first_request[1]["content"]
+    assert "A later small group" not in first_request[1]["content"]
+    second_request = create_completion.await_args_list[1].kwargs["messages"]
+    assert "First summary" in second_request[1]["content"]
+    assert "A later small group" in second_request[1]["content"]
+
+
+async def test_oversized_compaction_request_failure_uses_existing_fallback():
+    """A backend rejection falls back rather than being hidden by the estimate."""
+    entity = _entity_for_compaction()
+    chat_log = _compaction_chat_log()
+    chat_log.content[1] = conversation.UserContent(content="Large " + "x" * 9000)
+    with (
+        patch.object(
+            ExtendedOpenAIBaseLLMEntity,
+            "_client",
+            new_callable=PropertyMock,
+            return_value=MagicMock(),
+        ),
+        patch(
+            "custom_components.extended_openai_conversation.context_management.manager."
+            "async_create_chat_completion",
+            new=AsyncMock(side_effect=RuntimeError("backend context limit")),
+        ) as create_completion,
+    ):
+        changed = await entity._truncate_message_history(
+            chat_log,
+            _RequestTokenUsage(prompt_tokens=3000, total_tokens=3500),
+            preserve_current_turn=True,
+        )
+
+    assert changed is True
+    create_completion.assert_awaited_once()
+    assert chat_log.content[-2].content == "What temperature do I prefer?"
+    assert chat_log.content[-1].content == "You prefer 20 C."
+
+
 async def test_compaction_reduces_retained_tail_before_summarizing():
     """Compaction absorbs older retained turns instead of requesting one token."""
     entity = _entity_for_compaction()
@@ -2408,7 +2484,7 @@ async def test_compaction_reduces_retained_tail_before_summarizing():
             agent_id="conversation.test",
             content="Old response",
         ),
-        conversation.UserContent(content="Retained request " + "x" * 2000),
+        conversation.UserContent(content="Retained request " + "x" * 3000),
         conversation.AssistantContent(
             agent_id="conversation.test",
             content="Retained response",
@@ -2456,6 +2532,112 @@ async def test_compaction_reduces_retained_tail_before_summarizing():
         "Current response",
     ]
     assert chat_log.content[1].native == {"eoaic_rolling_summary": True}
+
+
+async def test_compaction_can_reduce_history_when_active_turn_exceeds_target():
+    """The history target must not prevent useful compaction of older turns."""
+    entity = _entity_for_compaction()
+    entity.subentry.data.update(
+        {
+            CONF_CONTEXT_THRESHOLD: 10000,
+            CONF_CONTEXT_COMPACTION_TARGET: 500,
+            CONF_CONTEXT_COMPACTION_RECENT_TURNS: 0,
+            CONF_MAX_TOKENS: 200,
+        }
+    )
+    chat_log = MagicMock()
+    chat_log.content = [
+        conversation.SystemContent(content="System prompt"),
+        conversation.UserContent(content="Earlier " + "x" * 4000),
+        conversation.AssistantContent(agent_id="conversation.test", content="Earlier reply"),
+        conversation.UserContent(content="Current " + "y" * 4000),
+    ]
+    summarize = AsyncMock(return_value=("Summary", "Earlier findings"))
+    with patch.object(entity, "_summarize_compaction_groups", summarize):
+        changed = await entity._compact_message_history(
+            chat_log,
+            _RequestTokenUsage(prompt_tokens=3000, total_tokens=3200),
+            preserve_current_turn=True,
+        )
+
+    assert changed is True
+    assert summarize.await_args.args[1] == 200
+    assert chat_log.content[1].content == "Summary\nEarlier findings"
+    assert chat_log.content[2].content == "Current " + "y" * 4000
+
+
+async def test_intra_turn_summary_can_progress_with_large_retained_history():
+    """The preferred target must not block a useful partial intra-turn reduction."""
+    entity = _entity_for_compaction()
+    entity.subentry.data.update(
+        {CONF_CONTEXT_COMPACTION_TARGET: 100, CONF_MAX_TOKENS: 80}
+    )
+    chat_log = _intra_turn_chat_log()
+    chat_log.content[1:1] = [
+        conversation.UserContent(content="Earlier " + "x" * 4000),
+        conversation.AssistantContent(agent_id="conversation.test", content="Earlier reply"),
+    ]
+    summarize = AsyncMock(return_value=("Summary", "Earlier tool findings"))
+    with patch.object(entity, "_summarize_compaction_groups", summarize):
+        changed = await entity._reduce_intra_turn_history(
+            chat_log, _RequestTokenUsage(prompt_tokens=3000, total_tokens=3080)
+        )
+
+    assert changed is True
+    assert summarize.await_args.args[1] == 80
+    assert chat_log.content[1].content.startswith("Earlier ")
+    assert chat_log.content[-1].tool_call_id == "call-3"
+
+
+async def test_tiny_history_target_does_not_block_partial_compaction():
+    """The target is a goal even when it leaves no room for a summary."""
+    entity = _entity_for_compaction()
+    entity.subentry.data[CONF_CONTEXT_COMPACTION_TARGET] = 1
+    chat_log = _compaction_chat_log()
+    summarize = AsyncMock(return_value=("Summary", "20 C"))
+    with patch.object(entity, "_summarize_compaction_groups", summarize):
+        changed = await entity._compact_message_history(
+            chat_log,
+            _RequestTokenUsage(prompt_tokens=3000, total_tokens=3500),
+            preserve_current_turn=True,
+        )
+    assert changed is True
+    assert summarize.await_args.args[1] == 2
+
+
+async def test_compaction_does_not_replace_history_with_a_larger_summary():
+    """A summary that does not reduce context must not cause a retry loop."""
+    entity = _entity_for_compaction()
+    chat_log = _compaction_chat_log()
+    original = list(chat_log.content)
+    with patch.object(
+        entity,
+        "_summarize_compaction_groups",
+        AsyncMock(return_value=("Summary", "x" * 4000)),
+    ):
+        changed = await entity._compact_message_history(
+            chat_log, _RequestTokenUsage(prompt_tokens=200, total_tokens=1200)
+        )
+    assert changed is False
+    assert chat_log.content == original
+
+
+async def test_no_eligible_history_does_not_report_compacting():
+    """Checking for reducible history is not an actual compaction request."""
+    entity = _entity_for_compaction()
+    chat_log = MagicMock()
+    chat_log.content = [
+        conversation.SystemContent(content="System prompt"),
+        conversation.UserContent(content="Current request"),
+    ]
+    with patch.object(entity, "_set_current_activity") as set_activity:
+        changed = await entity._compact_message_history(
+            chat_log,
+            _RequestTokenUsage(prompt_tokens=1000, total_tokens=1500),
+            preserve_current_turn=True,
+        )
+    assert changed is False
+    set_activity.assert_not_called()
 
 
 async def test_compaction_failure_falls_back_to_clear_strategy():
@@ -2543,6 +2725,27 @@ async def test_intra_turn_compaction_can_be_disabled():
 
     assert changed is False
     assert chat_log.content == original_contents
+
+
+async def test_intra_turn_can_reduce_latest_exchange_as_last_resort():
+    """A complete latest exchange can be reduced when preserving it cannot fit."""
+    entity = _entity_for_compaction()
+    chat_log = _intra_turn_chat_log()
+    chat_log.content = [*chat_log.content[:2], *chat_log.content[-2:]]
+    usage = _RequestTokenUsage(prompt_tokens=1000, total_tokens=1500)
+    assert not await entity._reduce_intra_turn_history(chat_log, usage)
+    with patch.object(
+        entity,
+        "_summarize_compaction_groups",
+        AsyncMock(return_value=("Summary", "Found the result.")),
+    ):
+        changed = await entity._reduce_intra_turn_history(
+            chat_log, usage, include_latest=True
+        )
+    assert changed is True
+    assert chat_log.content[1].content == "Research this topic"
+    assert chat_log.content[2].content == "Summary\nFound the result."
+    assert len(chat_log.content) == 3
 
 
 async def test_intra_turn_retrieval_stores_old_exchanges_temporarily():

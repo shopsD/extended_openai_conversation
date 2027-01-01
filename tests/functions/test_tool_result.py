@@ -126,6 +126,140 @@ def test_tool_page_uses_remaining_request_budget(value):
     assert _estimate_serialized_tokens({"messages": messages, "tools": []}) <= 800
 
 
+def test_fallback_paginates_only_results_that_save_space():
+    """Small results stay intact, while larger results remain fully recoverable."""
+    store = RecallSnapshotStore()
+    scope = RecallSnapshotScope("agent", "conversation")
+    original = json.dumps({"result": "a" * 3000})
+    messages = [
+        {"role": "tool", "content": json.dumps({"result": "ok"})},
+        {"role": "tool", "content": original},
+    ]
+    replacements = paginate_tool_messages(
+        messages, [], store, scope, 2000, 5000, 3, timedelta(hours=2), fallback=True
+    )
+    assert list(replacements) == [1]
+    payload = replacements[1]["result"]
+    assert "content" not in payload
+    page = store.browse(scope, payload["snapshot_id"], 1)
+    assert page is not None
+    assert page.memories[0]["text"] == original
+    assert paginate_tool_messages(
+        messages, [], store, scope, 2000, 5000, 3, timedelta(hours=2), fallback=True
+    ) == {}
+
+
+async def test_request_falls_back_to_paginating_small_results(hass):
+    """Combined small results can be paginated after compaction cannot reduce them."""
+    entity = ExtendedOpenAIBaseLLMEntity.__new__(ExtendedOpenAIBaseLLMEntity)
+    entity.hass = hass
+    entity.entity_id = "conversation.test"
+    entity.entry = MagicMock(entry_id="entry", data={})
+    entity.entry.runtime_data = OpenAIServiceRuntime(MagicMock())
+    entity.subentry = MagicMock(
+        subentry_id="agent",
+        data={
+            CONF_CONTEXT_THRESHOLD: 2300,
+            CONF_MAX_TOKENS: 400,
+            CONF_TOOL_RESULT_PAGE_TOKENS: 2000,
+            CONF_TOOL_RESULT_PAGINATION: True,
+        },
+    )
+    entity._unsupported_params = {}
+    entity._set_current_activity = MagicMock()
+    entity._async_recall_embedding_memories = AsyncMock(return_value=([], []))
+    entity._truncate_message_history = AsyncMock(return_value=False)
+    entity._reduce_intra_turn_history = AsyncMock(return_value=False)
+    chat_log = MagicMock(conversation_id="conversation", unresponded_tool_results=False)
+    chat_log.content = [
+        conversation.SystemContent(content="Help the user."),
+        conversation.UserContent(content="Read the reports."),
+        *[
+            _make_tool_result_content(
+                "conversation.test", str(index), "report", {"result": "x" * 3000}
+            )
+            for index in range(3)
+        ],
+    ]
+
+    async def no_further_tools(*args):
+        if False:
+            yield
+
+    chat_log.async_add_delta_content_stream = no_further_tools
+    with patch(
+        "custom_components.extended_openai_conversation.entity.async_create_chat_completion",
+        new=AsyncMock(),
+    ) as complete:
+        await entity._async_handle_chat_log(
+            chat_log, entity._get_internal_function_tools(), []
+        )
+
+    entity._truncate_message_history.assert_awaited()
+    entity._reduce_intra_turn_history.assert_awaited()
+    states = [call.args[0] for call in entity._set_current_activity.call_args_list]
+    assert states[:2] == ["checking_context", "paginating"]
+    assert "compacting" not in states
+    complete.assert_awaited_once()
+    for content in chat_log.content[2:]:
+        assert _tool_result_data(content)["result"]["tool_result_snapshot"] is True
+
+
+async def test_request_does_not_reduce_current_turn_once_history_fits(hass):
+    """The preferred target must not trigger unnecessary intra-turn reduction."""
+    entity = ExtendedOpenAIBaseLLMEntity.__new__(ExtendedOpenAIBaseLLMEntity)
+    entity.hass = hass
+    entity.entity_id = "conversation.test"
+    entity.entry = MagicMock(entry_id="entry", data={})
+    entity.entry.runtime_data = OpenAIServiceRuntime(MagicMock())
+    entity.subentry = MagicMock(
+        subentry_id="agent",
+        data={
+            CONF_CONTEXT_THRESHOLD: 2300,
+            CONF_MAX_TOKENS: 400,
+            CONF_TOOL_RESULT_PAGE_TOKENS: 2000,
+            CONF_TOOL_RESULT_PAGINATION: True,
+        },
+    )
+    entity._unsupported_params = {}
+    entity._async_recall_embedding_memories = AsyncMock(return_value=([], []))
+    entity._reduce_intra_turn_history = AsyncMock(return_value=False)
+    chat_log = MagicMock(conversation_id="conversation", unresponded_tool_results=False)
+    current_result = _make_tool_result_content(
+        "conversation.test", "call", "report", {"result": "x" * 3000}
+    )
+    chat_log.content = [
+        conversation.SystemContent(content="Help the user."),
+        conversation.UserContent(content="Old " + "y" * 5000),
+        conversation.UserContent(content="Read the report."),
+        current_result,
+    ]
+
+    async def compact_old(*args, **kwargs):
+        del chat_log.content[1]
+        return True
+
+    entity._truncate_message_history = AsyncMock(side_effect=compact_old)
+
+    async def no_further_tools(*args):
+        if False:
+            yield
+
+    chat_log.async_add_delta_content_stream = no_further_tools
+    with patch(
+        "custom_components.extended_openai_conversation.entity.async_create_chat_completion",
+        new=AsyncMock(),
+    ) as complete:
+        await entity._async_handle_chat_log(
+            chat_log, entity._get_internal_function_tools(), []
+        )
+
+    entity._truncate_message_history.assert_awaited_once()
+    entity._reduce_intra_turn_history.assert_not_awaited()
+    complete.assert_awaited_once()
+    assert chat_log.content[-1] is current_result
+
+
 @pytest.mark.parametrize("turn_ttl", [None, 3])
 async def test_tool_snapshot_scope_expiry_and_refresh(hass, turn_ttl):
     """Wrong scopes cannot browse or renew a snapshot; valid reads refresh TTL."""
