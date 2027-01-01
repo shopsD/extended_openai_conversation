@@ -142,6 +142,8 @@ def _is_generated_compaction_summary(content: conversation.Content) -> bool:
 
 def _intra_turn_reduction(
     contents: list[conversation.Content],
+    *,
+    include_latest: bool = False,
 ) -> IntraTurnReduction | None:
     """Return older completed tool exchanges from the active turn."""
     latest_user_index = next(
@@ -182,7 +184,7 @@ def _intra_turn_reduction(
         index = end
 
     # Keep the newest completed exchange verbatim so the model can continue from it.
-    compactable_ranges = exchange_ranges[:-1]
+    compactable_ranges = exchange_ranges if include_latest else exchange_ranges[:-1]
     if not compactable_ranges:
         return None
 
