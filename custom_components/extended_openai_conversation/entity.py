@@ -1447,10 +1447,15 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                     "Tool-call or request-iteration limit reached; requesting a final answer"
                 )
 
-            def _request_messages() -> list[ChatCompletionMessageParam]:
-                if not final_request:
-                    return messages
-                return [*messages, {"role": "user", "content": _TOOL_LIMIT_INSTRUCTION}]
+            def _request_messages(
+                current_messages: list[ChatCompletionMessageParam], is_final: bool
+            ) -> list[ChatCompletionMessageParam]:
+                if not is_final:
+                    return current_messages
+                return [
+                    *current_messages,
+                    {"role": "user", "content": _TOOL_LIMIT_INSTRUCTION},
+                ]
 
             threshold = int(
                 options.get(CONF_CONTEXT_THRESHOLD, DEFAULT_CONTEXT_THRESHOLD)
@@ -1468,7 +1473,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 estimated_prompt_tokens = _estimate_serialized_tokens(
                     _without_embedded_media(
                         {
-                            "messages": _request_messages(),
+                            "messages": _request_messages(messages, final_request),
                             "tools": tool_kwargs.get("tools", []),
                         }
                     )
@@ -1545,7 +1550,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                     "configured context threshold"
                 )
 
-            request_messages = _request_messages()
+            request_messages = _request_messages(messages, final_request)
             if _messages_contain_media(request_messages):
                 _LOGGER.info(
                     "Prompt for %s contains %s messages; media data omitted",
@@ -1579,12 +1584,16 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 self._set_current_activity("responding")
                 return fallback
 
-            async def _final_response_stream() -> AsyncGenerator[
+            async def _final_response_stream(
+                source: AsyncGenerator[
+                    conversation.AssistantContentDeltaDict | conversation.ToolResultContentDeltaDict
+                ],
+            ) -> AsyncGenerator[
                 conversation.AssistantContentDeltaDict | conversation.ToolResultContentDeltaDict
             ]:
                 """Buffer the final response so literal tool calls are not shown."""
                 try:
-                    deltas = [delta async for delta in transformed_stream]
+                    deltas = [delta async for delta in source]
                 except TokenLengthExceededError:
                     _LOGGER.warning("Tool-limit final answer exceeded its token budget")
                     fallback = await _tool_limit_response_text()
@@ -1614,7 +1623,9 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
 
             async for content in chat_log.async_add_delta_content_stream(
                 self.entity_id,
-                _final_response_stream() if final_request else transformed_stream,
+                _final_response_stream(transformed_stream)
+                if final_request
+                else transformed_stream,
             ):
                 if (
                     isinstance(content, conversation.AssistantContent)
