@@ -150,10 +150,12 @@ def test_all_activity_states_are_localised():
         / "extended_openai_conversation"
     )
     files = [root / "strings.json", *(root / "translations").glob("*.json")]
+    sensor = AgentActivitySensor("agent", "Agent", AgentActivity())
+    assert sensor.options is not None
     for path in files:
         data = json.loads(path.read_text(encoding="utf-8"))
         labels = data["entity"]["sensor"]["activity"]["state"]
-        assert set(labels) == set(AgentActivitySensor._attr_options), path
+        assert set(labels) == set(sensor.options), path
         assert all(isinstance(label, str) and label for label in labels.values()), path
 
 
