@@ -161,12 +161,11 @@
                 "init": {
                     "data": {
                         "max_tokens": "A válaszként viszaküldhető maximum tokenek száma",
-                        "model": "Model",
+                        "chat_model": "Model",
                         "max_function_calls_per_conversation": "Eszközhívások rugalmas korlátja fordulónként",
                         "tool_call_limit_grace": "További eszközhívási kísérletek (szigorú korlát)",
                         "skills": "Skills",
                         "attach_username": "Felhasználónév hozzácsatolása az üzenethez",
-                        "context_threshold": "Context Threshold",
                         "context_truncate_strategy": "További kontextusmegőrzési módszerek",
                         "advanced_options": "Advanced Options"
                     },
@@ -183,7 +182,7 @@
                         "custom_functions": {
                             "name": "Függvények",
                             "data": {
-                                "functions": "Funkciók"
+                                "functions": "Funkciósablon"
                             }
                         },
                         "mcp_settings": {
@@ -207,6 +206,7 @@
                         "model_config": {
                             "name": "Modell- és ügynökbeállítások",
                             "data": {
+                                "context_threshold": "Context Threshold",
                                 "temperature": "Hőmérséklet",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
@@ -331,7 +331,6 @@
                         "max_function_calls_per_conversation": "Eszközhívások rugalmas korlátja fordulónként",
                         "tool_call_limit_grace": "További eszközhívási kísérletek (szigorú korlát)",
                         "max_tokens": "Maximum tokens to return in response",
-                        "context_threshold": "Kontextusküszöb",
                         "context_truncate_strategy": "További kontextusmegőrzési módszerek",
                         "advanced_options": "Advanced options"
                     },
@@ -360,6 +359,7 @@
                         "model_config": {
                             "name": "Modell- és ügynökbeállítások",
                             "data": {
+                                "context_threshold": "Kontextusküszöb",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",

@@ -161,12 +161,11 @@
                 "init": {
                     "data": {
                         "max_tokens": "Μέγιστα tokens προς επιστροφή στην απάντηση",
-                        "model": "Μοντέλο Ολοκλήρωσης",
+                        "chat_model": "Μοντέλο Ολοκλήρωσης",
                         "max_function_calls_per_conversation": "Ήπιο όριο κλήσεων εργαλείων ανά γύρο",
                         "tool_call_limit_grace": "Πρόσθετες απόπειρες κλήσης εργαλείων (αυστηρό όριο)",
                         "skills": "Skills",
                         "attach_username": "Επισύναψη Ονόματος Χρήστη στο Μήνυμα",
-                        "context_threshold": "Όριο Περιεχομένου",
                         "context_truncate_strategy": "Πρόσθετες μέθοδοι διατήρησης περιεχομένου",
                         "advanced_options": "Advanced Options"
                     },
@@ -183,7 +182,7 @@
                         "custom_functions": {
                             "name": "Συναρτήσεις",
                             "data": {
-                                "functions": "Συναρτήσεις"
+                                "functions": "Πρότυπο συναρτήσεων"
                             }
                         },
                         "mcp_settings": {
@@ -207,6 +206,7 @@
                         "model_config": {
                             "name": "Ρυθμίσεις μοντέλου και πράκτορα",
                             "data": {
+                                "context_threshold": "Όριο Περιεχομένου",
                                 "temperature": "Θερμοκρασία",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
@@ -331,7 +331,6 @@
                         "max_function_calls_per_conversation": "Ήπιο όριο κλήσεων εργαλείων ανά γύρο",
                         "tool_call_limit_grace": "Πρόσθετες απόπειρες κλήσης εργαλείων (αυστηρό όριο)",
                         "max_tokens": "Maximum tokens to return in response",
-                        "context_threshold": "Όριο περιεχομένου",
                         "context_truncate_strategy": "Πρόσθετες μέθοδοι διατήρησης περιεχομένου",
                         "advanced_options": "Advanced options"
                     },
@@ -360,6 +359,7 @@
                         "model_config": {
                             "name": "Ρυθμίσεις μοντέλου και πράκτορα",
                             "data": {
+                                "context_threshold": "Όριο περιεχομένου",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",

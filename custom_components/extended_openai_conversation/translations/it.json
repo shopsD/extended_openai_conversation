@@ -161,12 +161,11 @@
                 "init": {
                     "data": {
                         "max_tokens": "Numero massimo token da restituire nella risposta",
-                        "model": "Modello di completamento",
+                        "chat_model": "Modello di completamento",
                         "max_function_calls_per_conversation": "Limite flessibile di chiamate agli strumenti per turno",
                         "tool_call_limit_grace": "Tentativi aggiuntivi di chiamata agli strumenti (limite rigido)",
                         "skills": "Skills",
                         "attach_username": "Allega nome utente al messaggio",
-                        "context_threshold": "Soglia di contesto",
                         "context_truncate_strategy": "Metodi aggiuntivi di conservazione del contesto",
                         "advanced_options": "Advanced Options"
                     },
@@ -183,7 +182,7 @@
                         "custom_functions": {
                             "name": "Funzioni",
                             "data": {
-                                "functions": "Funzioni"
+                                "functions": "Modello delle funzioni"
                             }
                         },
                         "mcp_settings": {
@@ -207,6 +206,7 @@
                         "model_config": {
                             "name": "Impostazioni del modello e dell’agente",
                             "data": {
+                                "context_threshold": "Soglia di contesto",
                                 "temperature": "Temperatura",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
@@ -331,7 +331,6 @@
                         "max_function_calls_per_conversation": "Limite flessibile di chiamate agli strumenti per turno",
                         "tool_call_limit_grace": "Tentativi aggiuntivi di chiamata agli strumenti (limite rigido)",
                         "max_tokens": "Maximum tokens to return in response",
-                        "context_threshold": "Soglia del contesto",
                         "context_truncate_strategy": "Metodi aggiuntivi di conservazione del contesto",
                         "advanced_options": "Advanced options"
                     },
@@ -360,6 +359,7 @@
                         "model_config": {
                             "name": "Impostazioni del modello e dell’agente",
                             "data": {
+                                "context_threshold": "Soglia del contesto",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",

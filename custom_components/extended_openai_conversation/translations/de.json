@@ -161,12 +161,11 @@
                 "init": {
                     "data": {
                         "max_tokens": "Maximale Anzahl an Tokens, die in einer Antwort zurückgegeben werden",
-                        "model": "Completion Model",
+                        "chat_model": "Completion Model",
                         "max_function_calls_per_conversation": "Weiches Werkzeugaufruflimit pro Runde",
                         "tool_call_limit_grace": "Zusätzliche Werkzeugaufrufversuche (hartes Limit)",
                         "skills": "Skills",
                         "attach_username": "Benutzernamen mitgeben",
-                        "context_threshold": "Context Threshold",
                         "context_truncate_strategy": "Zusätzliche Methoden zur Kontexterhaltung",
                         "advanced_options": "Advanced Options"
                     },
@@ -183,7 +182,7 @@
                         "custom_functions": {
                             "name": "Funktionen",
                             "data": {
-                                "functions": "Funktionen"
+                                "functions": "Funktionsvorlage"
                             }
                         },
                         "mcp_settings": {
@@ -207,6 +206,7 @@
                         "model_config": {
                             "name": "Modell- und Agenteneinstellungen",
                             "data": {
+                                "context_threshold": "Context Threshold",
                                 "temperature": "Temperatur",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
@@ -331,7 +331,6 @@
                         "max_function_calls_per_conversation": "Weiches Werkzeugaufruflimit pro Runde",
                         "tool_call_limit_grace": "Zusätzliche Werkzeugaufrufversuche (hartes Limit)",
                         "max_tokens": "Maximum tokens to return in response",
-                        "context_threshold": "Kontextschwellenwert",
                         "context_truncate_strategy": "Zusätzliche Methoden zur Kontexterhaltung",
                         "advanced_options": "Advanced options"
                     },
@@ -360,6 +359,7 @@
                         "model_config": {
                             "name": "Modell- und Agenteneinstellungen",
                             "data": {
+                                "context_threshold": "Kontextschwellenwert",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",

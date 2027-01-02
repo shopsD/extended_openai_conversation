@@ -310,12 +310,11 @@
                 "init": {
                     "data": {
                         "max_tokens": "Maximum tokens to return in response",
-                        "model": "Completion Model",
+                        "chat_model": "Completion Model",
                         "max_function_calls_per_conversation": "Tool-call soft limit per turn",
                         "tool_call_limit_grace": "Additional tool-call attempts (hard limit)",
                         "skills": "Skills",
                         "attach_username": "Attach Username to Message",
-                        "context_threshold": "Context Threshold",
             "context_truncate_strategy": "Additional context preservation methods",
                         "advanced_options": "Advanced Options"
                     },
@@ -335,7 +334,7 @@
                         "custom_functions": {
                             "name": "Functions",
                             "data": {
-                                "functions": "Functions"
+                                "functions": "Functions template"
                             }
                         },
                         "mcp_settings": {
@@ -359,6 +358,7 @@
                         "model_config": {
                             "name": "Model and agent settings",
                             "data": {
+                                "context_threshold": "Context Threshold",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
@@ -484,7 +484,6 @@
                         "max_function_calls_per_conversation": "Tool-call soft limit per turn",
                         "tool_call_limit_grace": "Additional tool-call attempts (hard limit)",
                         "max_tokens": "Maximum tokens to return in response",
-                        "context_threshold": "Context Threshold",
             "context_truncate_strategy": "Additional context preservation methods",
                         "advanced_options": "Advanced options"
                     },
@@ -513,6 +512,7 @@
                         "model_config": {
                             "name": "Model and agent settings",
                             "data": {
+                                "context_threshold": "Context Threshold",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",

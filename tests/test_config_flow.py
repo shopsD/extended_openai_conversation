@@ -207,6 +207,7 @@ def test_advanced_section_translations_exist_for_both_agents():
             assert all(
                 section["name"] and section["data"] for section in sections.values()
             ), path
+            assert sections["model_config"]["data"][CONF_CONTEXT_THRESHOLD], path
 
 
 def test_main_section_translations_exist_for_both_agents():
@@ -220,6 +221,9 @@ def test_main_section_translations_exist_for_both_agents():
             ("conversation", {"system_prompt", "custom_functions", "mcp_settings"}),
             ("ai_task_data", {"mcp_settings"}),
         ):
+            assert translations["config_subentries"][agent]["step"]["init"]["data"][
+                CONF_CHAT_MODEL
+            ], path
             sections = translations["config_subentries"][agent]["step"]["init"][
                 "sections"
             ]
@@ -248,6 +252,7 @@ async def test_main_page_sections_and_suggested_values(hass, handler_type):
     await handler.async_step_init()
 
     schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    assert CONF_CONTEXT_THRESHOLD not in _schema_keys(schema)
     groups = {
         key.schema: value
         for key, value in schema.items()
@@ -372,6 +377,10 @@ async def test_advanced_sections_follow_selected_methods(
 
     sections = handler.async_show_form.call_args.kwargs["data_schema"].schema
     assert _schema_keys(sections) == expected | {CONF_BACK_TO_AGENT_SETTINGS}
+    model = next(
+        value for key, value in sections.items() if key.schema == "model_config"
+    )
+    assert CONF_CONTEXT_THRESHOLD in _schema_keys(model.schema.schema)
     assert all(
         group.options["collapsed"]
         for group in sections.values()
@@ -2702,7 +2711,7 @@ def test_openai_config_option_schema_includes_core_options():
     assert CONF_MCP_SERVERS in keys
     assert CONF_MCP_AUTO_ADD_DEFAULT_PROMPT in keys
     assert CONF_MCP_AUTO_ADD_PERMANENT_TOOLS in keys
-    assert CONF_CONTEXT_THRESHOLD in keys
+    assert CONF_CONTEXT_THRESHOLD not in keys
     assert CONF_CONTEXT_TRUNCATE_STRATEGY in keys
     assert "tool_call_limit_grace" in keys
 
@@ -2872,7 +2881,7 @@ async def test_ai_task_schema_includes_mcp_servers(hass):
         assert placement_selector.config["options"] == list(MCP_CONTEXT_PLACEMENTS)
         assert placement_selector.config["translation_key"] == "mcp_context_placement"
 
-    assert CONF_CONTEXT_THRESHOLD in _schema_keys(schema)
+    assert CONF_CONTEXT_THRESHOLD not in _schema_keys(schema)
     limit_key = next(
         key
         for key in schema
@@ -3515,6 +3524,37 @@ async def test_agent_advanced_schema_combined_retrieval_and_compaction(
     assert CONF_CONTEXT_COMPACTION_TARGET in keys
     assert CONF_CONTEXT_COMPACTION_RECENT_TURNS in keys
     assert CONF_CONTEXT_COMPACTION_PROMPT in keys
+
+
+@pytest.mark.parametrize(
+    "handler_type",
+    [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
+)
+async def test_compaction_validation_uses_new_advanced_threshold(hass, handler_type):
+    """Validate against the submitted threshold rather than the stored value."""
+    handler = handler_type()
+    handler.hass = hass
+    handler.context = {"source": "reconfigure"}
+    handler.options = {CONF_CONTEXT_THRESHOLD: 1000}
+    handler._temp_data = {
+        CONF_CONTEXT_TRUNCATE_STRATEGY: [CONTEXT_PRESERVATION_METHOD_COMPACT],
+        CONF_MAX_TOKENS: 500,
+    }
+    handler._get_entry = MagicMock(return_value=MagicMock(data={}))
+    handler._get_reconfigure_subentry = MagicMock()
+    handler.async_update_and_abort = MagicMock(return_value={"type": "abort"})
+
+    result = await handler.async_step_advanced(
+        {
+            "model_config": {CONF_CONTEXT_THRESHOLD: 30000},
+            "rolling_summary": {CONF_CONTEXT_COMPACTION_TARGET: 20000},
+        }
+    )
+
+    assert result == {"type": "abort"}
+    saved = handler.async_update_and_abort.call_args.kwargs["data"]
+    assert saved[CONF_CONTEXT_THRESHOLD] == 30000
+    assert saved[CONF_CONTEXT_COMPACTION_TARGET] == 20000
 
 
 @pytest.mark.parametrize(

@@ -161,12 +161,11 @@
                 "init": {
                     "data": {
                         "max_tokens": "Maksymalna liczba tokenów w odpowiedzi",
-                        "model": "Model",
+                        "chat_model": "Model",
                         "max_function_calls_per_conversation": "Miękki limit wywołań narzędzi na turę",
                         "tool_call_limit_grace": "Dodatkowe próby wywołania narzędzi (twardy limit)",
                         "skills": "Skills",
                         "attach_username": "Dodaj nazwę użytkownika do wiadomości",
-                        "context_threshold": "Limit kontekstu",
                         "context_truncate_strategy": "Dodatkowe metody zachowania kontekstu",
                         "advanced_options": "Advanced Options"
                     },
@@ -183,7 +182,7 @@
                         "custom_functions": {
                             "name": "Funkcje",
                             "data": {
-                                "functions": "Funkcje"
+                                "functions": "Szablon funkcji"
                             }
                         },
                         "mcp_settings": {
@@ -207,6 +206,7 @@
                         "model_config": {
                             "name": "Ustawienia modelu i agenta",
                             "data": {
+                                "context_threshold": "Limit kontekstu",
                                 "temperature": "Temperatura",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
@@ -331,7 +331,6 @@
                         "max_function_calls_per_conversation": "Miękki limit wywołań narzędzi na turę",
                         "tool_call_limit_grace": "Dodatkowe próby wywołania narzędzi (twardy limit)",
                         "max_tokens": "Maximum tokens to return in response",
-                        "context_threshold": "Limit kontekstu",
                         "context_truncate_strategy": "Dodatkowe metody zachowania kontekstu",
                         "advanced_options": "Advanced options"
                     },
@@ -360,6 +359,7 @@
                         "model_config": {
                             "name": "Ustawienia modelu i agenta",
                             "data": {
+                                "context_threshold": "Limit kontekstu",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",

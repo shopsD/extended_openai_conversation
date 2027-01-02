@@ -1045,7 +1045,12 @@ def _validate_context_compaction_target_input(
     if target <= 0:
         return {CONF_CONTEXT_COMPACTION_TARGET: "invalid_context_compaction_target"}
 
-    threshold = int(options.get(CONF_CONTEXT_THRESHOLD, DEFAULT_CONTEXT_THRESHOLD))
+    threshold = int(
+        user_input.get(
+            CONF_CONTEXT_THRESHOLD,
+            options.get(CONF_CONTEXT_THRESHOLD, DEFAULT_CONTEXT_THRESHOLD),
+        )
+    )
     max_tokens = int(options.get(CONF_MAX_TOKENS, DEFAULT_MAX_TOKENS))
     if target + max_tokens > threshold:
         return {
@@ -2789,6 +2794,9 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
 
         schema: dict[Any, Any] = {}
         _add_activity_history_schema(schema)
+        schema[
+            vol.Optional(CONF_CONTEXT_THRESHOLD, default=DEFAULT_CONTEXT_THRESHOLD)
+        ] = int
 
         # Add top_p if supported
         if model_config["supports_top_p"]:
@@ -3126,10 +3134,6 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
                 default=DEFAULT_CONF_FUNCTION_TOOLS_STR,
             ): TemplateSelector(),
             vol.Optional(
-                CONF_CONTEXT_THRESHOLD,
-                default=DEFAULT_CONTEXT_THRESHOLD,
-            ): int,
-            vol.Optional(
                 CONF_CONTEXT_TRUNCATE_STRATEGY,
                 default=DEFAULT_CONTEXT_PRESERVATION_METHODS,
             ): SelectSelector(
@@ -3298,12 +3302,6 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
                     )
                 ),
                 vol.Optional(
-                    CONF_CONTEXT_THRESHOLD,
-                    default=form_options.get(
-                        CONF_CONTEXT_THRESHOLD, DEFAULT_CONTEXT_THRESHOLD
-                    ),
-                ): int,
-                vol.Optional(
                     CONF_CONTEXT_TRUNCATE_STRATEGY,
                     default=form_options.get(
                         CONF_CONTEXT_TRUNCATE_STRATEGY,
@@ -3446,6 +3444,9 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
 
         schema: dict[Any, Any] = {}
         _add_activity_history_schema(schema)
+        schema[
+            vol.Optional(CONF_CONTEXT_THRESHOLD, default=DEFAULT_CONTEXT_THRESHOLD)
+        ] = int
 
         # Add top_p if supported
         if model_config["supports_top_p"]:
