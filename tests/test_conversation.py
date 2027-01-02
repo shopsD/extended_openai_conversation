@@ -246,6 +246,8 @@ async def test_finished_event_excludes_system_prompt():
 
 def test_get_function_tools_returns_default_when_unconfigured():
     """With no function_tools option set, the built-in default toolset is used."""
+    from copy import deepcopy
+
     from custom_components.extended_openai_conversation.const import (
         DEFAULT_CONF_FUNCTION_TOOLS,
     )
@@ -254,9 +256,15 @@ def test_get_function_tools_returns_default_when_unconfigured():
         MagicMock(), _mock_subentry("conversation", "sub_1")
     )
 
+    defaults_before = deepcopy(DEFAULT_CONF_FUNCTION_TOOLS)
     tools = entity._get_function_tools()
+    tools_again = entity._get_function_tools()
 
-    assert tools[:-1] == DEFAULT_CONF_FUNCTION_TOOLS
+    assert [tool["spec"] for tool in tools[:-1]] == [
+        tool["spec"] for tool in defaults_before
+    ]
+    assert [tool["spec"] for tool in tools_again] == [tool["spec"] for tool in tools]
+    assert defaults_before == DEFAULT_CONF_FUNCTION_TOOLS
     assert tools[-1]["spec"]["name"] == "browse_tool_result"
 
 

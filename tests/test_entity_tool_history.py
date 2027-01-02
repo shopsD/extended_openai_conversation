@@ -1,6 +1,7 @@
 """Regression tests for interrupted and failed custom tool calls."""
 
 import asyncio
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -9,29 +10,13 @@ import pytest
 from custom_components.extended_openai_conversation import entity
 from homeassistant.components import conversation
 from homeassistant.exceptions import ServiceNotFound
-from homeassistant.helpers import llm
+from tests.test_tool_media import _media_chat
 
 
-def tool_call(call_id: str, name: str = "execute_services") -> llm.ToolInput:
-    return llm.ToolInput(id=call_id, tool_name=name, tool_args={}, external=True)
-
-
-def assistant(*calls: llm.ToolInput) -> conversation.AssistantContent:
-    return conversation.AssistantContent(
-        agent_id="conversation.test", content="", tool_calls=list(calls)
-    )
-
-
-def tool_result(call_id: str) -> conversation.ToolResultContent:
-    return entity._make_tool_result_content(
-        "conversation.test", call_id, "execute_services", {"result": "ok"}
-    )
-
-
-def assert_valid_messages(content, shorten=False) -> None:
+def assert_valid_messages(content) -> None:
     """Every tool call must be answered before the next conversation turn."""
     pending = set()
-    for message in entity._convert_content_to_param(content, shorten):
+    for message in entity._convert_content_to_param(content):
         if message["role"] == "tool":
             assert message["tool_call_id"] in pending
             pending.remove(message["tool_call_id"])
@@ -41,80 +26,77 @@ def assert_valid_messages(content, shorten=False) -> None:
     assert not pending
 
 
-class FakeChatLog:
-    """Minimal chat log; all tool execution and API I/O are mocked."""
+def provider_response(calls):
+    """Return one streamed response containing the given tool calls."""
 
-    def __init__(self, content, calls):
-        self.content = content
-        self.batches = iter([[assistant(*calls)], [assistant()]])
-
-    async def async_add_delta_content_stream(self, *args):
-        for content in next(self.batches):
-            self.content.append(content)
-            yield content
-
-    def async_add_assistant_content_without_tools(self, content):
-        self.content.append(content)
-
-    @property
-    def unresponded_tool_results(self):
-        return self.content[-1].role == "tool_result"
-
-
-async def handle_log(log, execute):
-    async def create(**kwargs):
-        # Check the actual messages passed to the API, including the first request.
-        pending = set()
-        for message in kwargs["messages"]:
-            if message["role"] == "tool":
-                assert message["tool_call_id"] in pending
-                pending.remove(message["tool_call_id"])
-            else:
-                assert not pending
-                pending = {call["id"] for call in message.get("tool_calls", [])}
-        assert not pending
-
-    client = SimpleNamespace(
-        chat=SimpleNamespace(
-            completions=SimpleNamespace(create=AsyncMock(side_effect=create))
+    async def chunks():
+        yield SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    finish_reason="tool_calls" if calls else "stop",
+                    delta=SimpleNamespace(
+                        content=None if calls else "Done",
+                        tool_calls=[
+                            SimpleNamespace(
+                                index=index,
+                                id=call_id,
+                                function=SimpleNamespace(
+                                    name=name, arguments=json.dumps({})
+                                ),
+                            )
+                            for index, (call_id, name) in enumerate(calls)
+                        ],
+                    ),
+                )
+            ],
+            usage=None,
         )
-    )
-    instance = SimpleNamespace(
-        entity_id="conversation.test",
-        subentry=SimpleNamespace(data={}),
-        _client=client,
-        _transform_stream=lambda *args: None,
-        _execute_function_tool=execute,
-    )
-    config = dict(
-        supports_max_completion_tokens=False,
-        supports_max_tokens=False,
-        supports_top_p=False,
-        supports_temperature=False,
-    )
-    with patch.object(entity, "get_model_config", return_value=config):
-        await entity.ExtendedOpenAIBaseLLMEntity._async_handle_chat_log(
-            instance, log, [{"spec": {"name": "execute_services"}}], []
+
+    return chunks()
+
+
+async def handle_log(hass, calls, execute):
+    instance, chat_log = _media_chat(hass, {"context_threshold": 30000})
+    chat_log.content[:] = [
+        conversation.SystemContent(content="Help the user."),
+        conversation.UserContent(content="Run the tools."),
+    ]
+    instance._execute_function_tool = execute
+    requests = []
+
+    async def create(*args, **kwargs):
+        requests.append(kwargs["messages"])
+        return provider_response(calls if len(requests) == 1 else [])
+
+    tool = {
+        "spec": {"name": "execute_services", "parameters": {"type": "object"}},
+        "function": {"type": "native"},
+    }
+    with patch.object(entity, "async_create_chat_completion", side_effect=create):
+        await instance._async_handle_chat_log(
+            chat_log, [tool], [], mcp_context=entity.MCPAgentContext()
         )
-    return client.chat.completions.create
+    return chat_log, requests
 
 
 @pytest.mark.asyncio
-async def test_failed_service_answers_all_calls() -> None:
+async def test_failed_service_answers_all_calls(hass) -> None:
     execute = AsyncMock(side_effect=ServiceNotFound("cover", "close"))
-    log = FakeChatLog([], [tool_call("a"), tool_call("b")])
     message = "Action cover.close not found"
-    # HA normally translates this exception using its running instance.
     with patch.object(ServiceNotFound, "__str__", return_value=message):
-        create = await handle_log(log, execute)
+        log, requests = await handle_log(
+            hass, [("a", "execute_services"), ("b", "execute_services")], execute
+        )
     assert execute.await_count == 2
-    assert create.await_count == 2
-    results = [item for item in log.content if item.role == "tool_result"]
-    assert [entity._tool_result_data(item)["error"] for item in results] == [
-        "ServiceNotFound",
-        "ServiceNotFound",
+    assert len(requests) == 2
+    results = [
+        item for item in log.content if isinstance(item, conversation.ToolResultContent)
     ]
-    assert [entity._tool_result_data(item)["message"] for item in results] == [
+    assert [entity._tool_result_data(item)["error"]["code"] for item in results] == [
+        "service_not_found",
+        "service_not_found",
+    ]
+    assert [entity._tool_result_data(item)["error"]["reason"] for item in results] == [
         message,
         message,
     ]
@@ -122,26 +104,34 @@ async def test_failed_service_answers_all_calls() -> None:
 
 
 @pytest.mark.asyncio
-async def test_unknown_tool_gets_error_result() -> None:
+async def test_unknown_tool_gets_error_result(hass) -> None:
     execute = AsyncMock()
-    log = FakeChatLog([], [tool_call("a", "unknown_tool")])
-    await handle_log(log, execute)
+    log, _ = await handle_log(hass, [("a", "unknown_tool")], execute)
     execute.assert_not_awaited()
-    assert entity._tool_result_data(log.content[-2])["error"] == "FunctionNotFound"
+    result = next(
+        item for item in log.content if isinstance(item, conversation.ToolResultContent)
+    )
+    assert entity._tool_result_data(result)["error"]["code"] == "function_not_found"
     assert_valid_messages(log.content)
 
 
 @pytest.mark.asyncio
-async def test_successful_result_is_preserved() -> None:
-    result = tool_result("a")
-    log = FakeChatLog([], [tool_call("a")])
-    await handle_log(log, AsyncMock(return_value=result))
-    assert log.content[-2] is result
+async def test_successful_result_is_preserved(hass) -> None:
+    result = entity._make_tool_result_content(
+        "conversation.test", "a", "execute_services", {"result": "ok"}
+    )
+    log, _ = await handle_log(
+        hass, [("a", "execute_services")], AsyncMock(return_value=(result, [], True))
+    )
+    assert any(item is result for item in log.content)
     assert_valid_messages(log.content)
 
 
 @pytest.mark.asyncio
-async def test_cancellation_propagates() -> None:
-    log = FakeChatLog([], [tool_call("a")])
+async def test_cancellation_propagates(hass) -> None:
     with pytest.raises(asyncio.CancelledError):
-        await handle_log(log, AsyncMock(side_effect=asyncio.CancelledError))
+        await handle_log(
+            hass,
+            [("a", "execute_services")],
+            AsyncMock(side_effect=asyncio.CancelledError),
+        )

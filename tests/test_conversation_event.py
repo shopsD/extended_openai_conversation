@@ -13,6 +13,7 @@ from custom_components.extended_openai_conversation.const import (
 from custom_components.extended_openai_conversation.conversation import (
     ExtendedOpenAIAgentEntity,
 )
+from custom_components.extended_openai_conversation.runtime import OpenAIServiceRuntime
 from homeassistant.components import conversation
 from homeassistant.core import Context
 
@@ -44,7 +45,9 @@ async def test_finished_event_excludes_system_message(hass: MagicMock) -> None:
     client.chat.completions.create = AsyncMock(
         return_value=_stream(_chunk("Hello there"), _chunk(None, "stop"))
     )
-    entry = SimpleNamespace(runtime_data=client)
+    entry = SimpleNamespace(
+        entry_id="entry", data={}, runtime_data=OpenAIServiceRuntime(client)
+    )
     subentry = MagicMock()
     subentry.subentry_id = "sub-1"
     subentry.title = "Test agent"

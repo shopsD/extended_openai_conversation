@@ -1697,7 +1697,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                     use_final_responses = False
                     continue
                 tool_calls_used += 1
-                media_parts = []
+                media_parts: _ToolMediaParts = []
                 final_response = None
                 succeeded = False
                 self._set_current_activity("executing", tool_input.tool_name)
