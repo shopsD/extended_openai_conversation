@@ -463,6 +463,9 @@
                 "tool_result_ttl_time": "Positive duration: m for minutes, h for hours, d for days and no suffix means days. Browsing tool results resets the lifetime."
               }
             }
+          },
+          "data": {
+            "back_to_agent_settings": "Go back"
           }
         }
       }
@@ -612,6 +615,9 @@
                 "tool_result_ttl_time": "Positive duration: m for minutes, h for hours, d for days and no suffix means days. Browsing tool results resets the lifetime."
               }
             }
+          },
+          "data": {
+            "back_to_agent_settings": "Go back"
           }
         }
       }

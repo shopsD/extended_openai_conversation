@@ -310,6 +310,9 @@
                                 "tool_result_ttl_time": "Positieve duur: m voor minuten, h voor uren, d voor dagen; zonder achtervoegsel gelden dagen. Het bekijken van toolresultaten vernieuwt de levensduur."
                             }
                         }
+                    },
+                    "data": {
+                        "back_to_agent_settings": "Terug"
                     }
                 }
             }
@@ -458,6 +461,9 @@
                                 "tool_result_ttl_time": "Positieve duur: m voor minuten, h voor uren, d voor dagen; zonder achtervoegsel gelden dagen. Het bekijken van toolresultaten vernieuwt de levensduur."
                             }
                         }
+                    },
+                    "data": {
+                        "back_to_agent_settings": "Terug"
                     }
                 }
             }

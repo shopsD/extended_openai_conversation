@@ -310,6 +310,9 @@
                                 "tool_result_ttl_time": "Duração positiva: m para minutos, h para horas, d para dias; sem sufixo são dias. A consulta dos resultados das ferramentas renova a validade."
                             }
                         }
+                    },
+                    "data": {
+                        "back_to_agent_settings": "Voltar"
                     }
                 }
             }
@@ -458,6 +461,9 @@
                                 "tool_result_ttl_time": "Duração positiva: m para minutos, h para horas, d para dias; sem sufixo são dias. A consulta dos resultados das ferramentas renova a validade."
                             }
                         }
+                    },
+                    "data": {
+                        "back_to_agent_settings": "Voltar"
                     }
                 }
             }

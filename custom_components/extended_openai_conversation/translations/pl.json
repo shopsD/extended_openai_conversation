@@ -310,6 +310,9 @@
                                 "tool_result_ttl_time": "Dodatni czas: m oznacza minuty, h godziny, d dni; bez sufiksu są to dni. Przeglądanie wyników narzędzi odnawia czas życia."
                             }
                         }
+                    },
+                    "data": {
+                        "back_to_agent_settings": "Wróć"
                     }
                 }
             }
@@ -458,6 +461,9 @@
                                 "tool_result_ttl_time": "Dodatni czas: m oznacza minuty, h godziny, d dni; bez sufiksu są to dni. Przeglądanie wyników narzędzi odnawia czas życia."
                             }
                         }
+                    },
+                    "data": {
+                        "back_to_agent_settings": "Wróć"
                     }
                 }
             }

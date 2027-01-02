@@ -310,6 +310,9 @@
                                 "tool_result_ttl_time": "Positive Dauer: m für Minuten, h für Stunden, d für Tage; ohne Suffix gelten Tage. Das Abrufen von Werkzeugergebnissen setzt die Lebensdauer zurück."
                             }
                         }
+                    },
+                    "data": {
+                        "back_to_agent_settings": "Zurück"
                     }
                 }
             }
@@ -458,6 +461,9 @@
                                 "tool_result_ttl_time": "Positive Dauer: m für Minuten, h für Stunden, d für Tage; ohne Suffix gelten Tage. Das Abrufen von Werkzeugergebnissen setzt die Lebensdauer zurück."
                             }
                         }
+                    },
+                    "data": {
+                        "back_to_agent_settings": "Zurück"
                     }
                 }
             }

@@ -310,6 +310,9 @@
                                 "tool_result_ttl_time": "Durée positive : m pour minutes, h pour heures, d pour jours ; sans suffixe, en jours. La consultation des résultats d’outils renouvelle la durée."
                             }
                         }
+                    },
+                    "data": {
+                        "back_to_agent_settings": "Retour"
                     }
                 }
             }
@@ -458,6 +461,9 @@
                                 "tool_result_ttl_time": "Durée positive : m pour minutes, h pour heures, d pour jours ; sans suffixe, en jours. La consultation des résultats d’outils renouvelle la durée."
                             }
                         }
+                    },
+                    "data": {
+                        "back_to_agent_settings": "Retour"
                     }
                 }
             }

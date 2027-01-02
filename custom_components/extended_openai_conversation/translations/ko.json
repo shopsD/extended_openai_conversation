@@ -310,6 +310,9 @@
                                 "tool_result_ttl_time": "양수 기간: m은 분, h는 시간, d는 일이며 접미사가 없으면 일입니다. 도구 결과를 조회하면 수명이 갱신됩니다."
                             }
                         }
+                    },
+                    "data": {
+                        "back_to_agent_settings": "뒤로"
                     }
                 }
             }
@@ -458,6 +461,9 @@
                                 "tool_result_ttl_time": "양수 기간: m은 분, h는 시간, d는 일이며 접미사가 없으면 일입니다. 도구 결과를 조회하면 수명이 갱신됩니다."
                             }
                         }
+                    },
+                    "data": {
+                        "back_to_agent_settings": "뒤로"
                     }
                 }
             }

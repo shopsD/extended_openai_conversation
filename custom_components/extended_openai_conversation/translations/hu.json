@@ -310,6 +310,9 @@
                                 "tool_result_ttl_time": "Pozitív időtartam: m perc, h óra, d nap; utótag nélkül nap. Az eszközeredmények böngészése megújítja az élettartamot."
                             }
                         }
+                    },
+                    "data": {
+                        "back_to_agent_settings": "Vissza"
                     }
                 }
             }
@@ -458,6 +461,9 @@
                                 "tool_result_ttl_time": "Pozitív időtartam: m perc, h óra, d nap; utótag nélkül nap. Az eszközeredmények böngészése megújítja az élettartamot."
                             }
                         }
+                    },
+                    "data": {
+                        "back_to_agent_settings": "Vissza"
                     }
                 }
             }
