@@ -160,19 +160,25 @@
             "step": {
                 "init": {
                     "data": {
-                        "max_tokens": "Nombre maximum de jetons facturé pour la réponse",
-                        "chat_model": "Modèle d'IA",
-                        "max_function_calls_per_conversation": "Limite souple d'appels d'outils par tour",
-                        "tool_call_limit_grace": "Tentatives supplémentaires d'appel d'outils (limite stricte)",
                         "skills": "Skills",
                         "attach_username": "Joindre le nom d'utilisateur au message",
                         "context_truncate_strategy": "Méthodes supplémentaires de préservation du contexte",
                         "advanced_options": "Advanced Options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "Nombre de tentatives supplémentaires refusées après la limite souple. Avec 0, le tour s'arrête dès la prochaine tentative."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "Configuration du modèle",
+                            "data": {
+                                "chat_model": "Modèle d'IA",
+                                "max_tokens": "Nombre maximum de jetons facturé pour la réponse",
+                                "context_threshold": "Context Threshold",
+                                "max_function_calls_per_conversation": "Limite souple d'appels d'outils par tour",
+                                "tool_call_limit_grace": "Tentatives supplémentaires d'appel d'outils (limite stricte)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "Nombre de tentatives supplémentaires refusées après la limite souple. Avec 0, le tour s'arrête dès la prochaine tentative."
+                            }
+                        },
                         "system_prompt": {
                             "name": "Instruction système",
                             "data": {
@@ -206,7 +212,6 @@
                         "model_config": {
                             "name": "Paramètres du modèle et de l’agent",
                             "data": {
-                                "context_threshold": "Context Threshold",
                                 "temperature": "Température",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
@@ -327,17 +332,23 @@
                 "init": {
                     "data": {
                         "name": "[%key:common::config_flow::data::name%]",
-                        "chat_model": "Model",
-                        "max_function_calls_per_conversation": "Limite souple d'appels d'outils par tour",
-                        "tool_call_limit_grace": "Tentatives supplémentaires d'appel d'outils (limite stricte)",
-                        "max_tokens": "Maximum tokens to return in response",
                         "context_truncate_strategy": "Méthodes supplémentaires de préservation du contexte",
                         "advanced_options": "Advanced options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "Nombre de tentatives supplémentaires refusées après la limite souple. Avec 0, le tour s'arrête dès la prochaine tentative."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "Configuration du modèle",
+                            "data": {
+                                "chat_model": "Model",
+                                "max_tokens": "Maximum tokens to return in response",
+                                "context_threshold": "Seuil de contexte",
+                                "max_function_calls_per_conversation": "Limite souple d'appels d'outils par tour",
+                                "tool_call_limit_grace": "Tentatives supplémentaires d'appel d'outils (limite stricte)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "Nombre de tentatives supplémentaires refusées après la limite souple. Avec 0, le tour s'arrête dès la prochaine tentative."
+                            }
+                        },
                         "mcp_settings": {
                             "name": "MCP",
                             "data": {
@@ -359,7 +370,6 @@
                         "model_config": {
                             "name": "Paramètres du modèle et de l’agent",
                             "data": {
-                                "context_threshold": "Seuil de contexte",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",

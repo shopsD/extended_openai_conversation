@@ -207,7 +207,7 @@ def test_advanced_section_translations_exist_for_both_agents():
             assert all(
                 section["name"] and section["data"] for section in sections.values()
             ), path
-            assert sections["model_config"]["data"][CONF_CONTEXT_THRESHOLD], path
+            assert CONF_CONTEXT_THRESHOLD not in sections["model_config"]["data"], path
 
 
 def test_main_section_translations_exist_for_both_agents():
@@ -218,16 +218,18 @@ def test_main_section_translations_exist_for_both_agents():
     for path in [root / "strings.json", *(root / "translations").glob("*.json")]:
         translations = json.loads(path.read_text(encoding="utf-8"))
         for agent, expected in (
-            ("conversation", {"system_prompt", "custom_functions", "mcp_settings"}),
-            ("ai_task_data", {"mcp_settings"}),
+            (
+                "conversation",
+                {"model_config", "system_prompt", "custom_functions", "mcp_settings"},
+            ),
+            ("ai_task_data", {"model_config", "mcp_settings"}),
         ):
-            assert translations["config_subentries"][agent]["step"]["init"]["data"][
-                CONF_CHAT_MODEL
-            ], path
             sections = translations["config_subentries"][agent]["step"]["init"][
                 "sections"
             ]
             assert set(sections) == expected, path
+            assert sections["model_config"]["data"][CONF_CHAT_MODEL], path
+            assert sections["model_config"]["data"][CONF_CONTEXT_THRESHOLD], path
             assert all(
                 group["name"] and group["data"] for group in sections.values()
             ), path
@@ -242,7 +244,11 @@ async def test_main_page_sections_and_suggested_values(hass, handler_type):
     handler = handler_type()
     handler.hass = hass
     handler.context = {"source": "reconfigure"}
-    handler.options = {CONF_MCP_SERVERS: ["vault"], CONF_PROMPT: "Saved prompt"}
+    handler.options = {
+        CONF_MCP_SERVERS: ["vault"],
+        CONF_PROMPT: "Saved prompt",
+        CONF_CONTEXT_THRESHOLD: 80000,
+    }
     handler._available_skills = []
     handler._get_entry = MagicMock(
         return_value=MagicMock(state=ConfigEntryState.LOADED, data={})
@@ -258,6 +264,19 @@ async def test_main_page_sections_and_suggested_values(hass, handler_type):
         for key, value in schema.items()
         if hasattr(value, "options") and hasattr(value, "schema")
     }
+    assert groups["model_config"].options["collapsed"] is True
+    model_fields = groups["model_config"].schema.schema
+    assert [key.schema for key in model_fields] == [
+        CONF_CHAT_MODEL,
+        CONF_MAX_TOKENS,
+        CONF_CONTEXT_THRESHOLD,
+        "max_function_calls_per_conversation",
+        "tool_call_limit_grace",
+    ]
+    threshold = next(
+        key for key in model_fields if key.schema == CONF_CONTEXT_THRESHOLD
+    )
+    assert threshold.description["suggested_value"] == 80000
     assert groups["mcp_settings"].options["collapsed"] is True
     mcp_fields = groups["mcp_settings"].schema.schema
     servers = next(key for key in mcp_fields if key.schema == CONF_MCP_SERVERS)
@@ -295,6 +314,7 @@ async def test_main_page_sections_save_flat(hass, handler_type, new_agent):
         CONF_NAME: "Agent",
         "advanced_options": False,
         "mcp_settings": {CONF_MCP_SERVERS: ["vault"]},
+        "model_config": {CONF_CONTEXT_THRESHOLD: 80000},
     }
     if handler_type is ExtendedOpenAISubentryFlowHandler:
         user_input["system_prompt"] = {CONF_PROMPT: "My prompt"}
@@ -305,6 +325,8 @@ async def test_main_page_sections_save_flat(hass, handler_type, new_agent):
     save = handler.async_create_entry if new_agent else handler.async_update_and_abort
     saved = save.call_args.kwargs["data"]
     assert saved[CONF_MCP_SERVERS] == ["vault"]
+    assert saved[CONF_CONTEXT_THRESHOLD] == 80000
+    assert "model_config" not in saved
     assert "mcp_settings" not in saved
     if not new_agent:
         assert saved[CONF_CONTEXT_COMPACTION_TARGET] == 12345
@@ -380,7 +402,7 @@ async def test_advanced_sections_follow_selected_methods(
     model = next(
         value for key, value in sections.items() if key.schema == "model_config"
     )
-    assert CONF_CONTEXT_THRESHOLD in _schema_keys(model.schema.schema)
+    assert CONF_CONTEXT_THRESHOLD not in _schema_keys(model.schema.schema)
     assert all(
         group.options["collapsed"]
         for group in sections.values()
@@ -2711,7 +2733,7 @@ def test_openai_config_option_schema_includes_core_options():
     assert CONF_MCP_SERVERS in keys
     assert CONF_MCP_AUTO_ADD_DEFAULT_PROMPT in keys
     assert CONF_MCP_AUTO_ADD_PERMANENT_TOOLS in keys
-    assert CONF_CONTEXT_THRESHOLD not in keys
+    assert CONF_CONTEXT_THRESHOLD in keys
     assert CONF_CONTEXT_TRUNCATE_STRATEGY in keys
     assert "tool_call_limit_grace" in keys
 
@@ -2863,7 +2885,10 @@ async def test_ai_task_schema_includes_mcp_servers(hass):
     mcp_section = next(
         value for key, value in schema.items() if key.schema == "mcp_settings"
     )
-    schema = {**schema, **mcp_section.schema.schema}
+    model_section = next(
+        value for key, value in schema.items() if key.schema == "model_config"
+    )
+    schema = {**schema, **mcp_section.schema.schema, **model_section.schema.schema}
     servers_key = next(
         key for key in schema if getattr(key, "schema", key) == CONF_MCP_SERVERS
     )
@@ -2881,7 +2906,7 @@ async def test_ai_task_schema_includes_mcp_servers(hass):
         assert placement_selector.config["options"] == list(MCP_CONTEXT_PLACEMENTS)
         assert placement_selector.config["translation_key"] == "mcp_context_placement"
 
-    assert CONF_CONTEXT_THRESHOLD not in _schema_keys(schema)
+    assert CONF_CONTEXT_THRESHOLD in _schema_keys(schema)
     limit_key = next(
         key
         for key in schema
@@ -3530,13 +3555,14 @@ async def test_agent_advanced_schema_combined_retrieval_and_compaction(
     "handler_type",
     [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
 )
-async def test_compaction_validation_uses_new_advanced_threshold(hass, handler_type):
+async def test_compaction_validation_uses_new_main_threshold(hass, handler_type):
     """Validate against the submitted threshold rather than the stored value."""
     handler = handler_type()
     handler.hass = hass
     handler.context = {"source": "reconfigure"}
     handler.options = {CONF_CONTEXT_THRESHOLD: 1000}
     handler._temp_data = {
+        CONF_CONTEXT_THRESHOLD: 30000,
         CONF_CONTEXT_TRUNCATE_STRATEGY: [CONTEXT_PRESERVATION_METHOD_COMPACT],
         CONF_MAX_TOKENS: 500,
     }
@@ -3546,7 +3572,6 @@ async def test_compaction_validation_uses_new_advanced_threshold(hass, handler_t
 
     result = await handler.async_step_advanced(
         {
-            "model_config": {CONF_CONTEXT_THRESHOLD: 30000},
             "rolling_summary": {CONF_CONTEXT_COMPACTION_TARGET: 20000},
         }
     )

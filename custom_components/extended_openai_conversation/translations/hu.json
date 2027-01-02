@@ -160,19 +160,25 @@
             "step": {
                 "init": {
                     "data": {
-                        "max_tokens": "A válaszként viszaküldhető maximum tokenek száma",
-                        "chat_model": "Model",
-                        "max_function_calls_per_conversation": "Eszközhívások rugalmas korlátja fordulónként",
-                        "tool_call_limit_grace": "További eszközhívási kísérletek (szigorú korlát)",
                         "skills": "Skills",
                         "attach_username": "Felhasználónév hozzácsatolása az üzenethez",
                         "context_truncate_strategy": "További kontextusmegőrzési módszerek",
                         "advanced_options": "Advanced Options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "A rugalmas korlát után engedélyezett elutasított eszközhívási kísérletek száma. A 0 azonnal leállítja a következő kísérletet."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "Modellbeállítások",
+                            "data": {
+                                "chat_model": "Model",
+                                "max_tokens": "A válaszként viszaküldhető maximum tokenek száma",
+                                "context_threshold": "Context Threshold",
+                                "max_function_calls_per_conversation": "Eszközhívások rugalmas korlátja fordulónként",
+                                "tool_call_limit_grace": "További eszközhívási kísérletek (szigorú korlát)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "A rugalmas korlát után engedélyezett elutasított eszközhívási kísérletek száma. A 0 azonnal leállítja a következő kísérletet."
+                            }
+                        },
                         "system_prompt": {
                             "name": "Rendszerutasítás",
                             "data": {
@@ -206,7 +212,6 @@
                         "model_config": {
                             "name": "Modell- és ügynökbeállítások",
                             "data": {
-                                "context_threshold": "Context Threshold",
                                 "temperature": "Hőmérséklet",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
@@ -327,17 +332,23 @@
                 "init": {
                     "data": {
                         "name": "[%key:common::config_flow::data::name%]",
-                        "chat_model": "Model",
-                        "max_function_calls_per_conversation": "Eszközhívások rugalmas korlátja fordulónként",
-                        "tool_call_limit_grace": "További eszközhívási kísérletek (szigorú korlát)",
-                        "max_tokens": "Maximum tokens to return in response",
                         "context_truncate_strategy": "További kontextusmegőrzési módszerek",
                         "advanced_options": "Advanced options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "A rugalmas korlát után engedélyezett elutasított eszközhívási kísérletek száma. A 0 azonnal leállítja a következő kísérletet."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "Modellbeállítások",
+                            "data": {
+                                "chat_model": "Model",
+                                "max_tokens": "Maximum tokens to return in response",
+                                "context_threshold": "Kontextusküszöb",
+                                "max_function_calls_per_conversation": "Eszközhívások rugalmas korlátja fordulónként",
+                                "tool_call_limit_grace": "További eszközhívási kísérletek (szigorú korlát)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "A rugalmas korlát után engedélyezett elutasított eszközhívási kísérletek száma. A 0 azonnal leállítja a következő kísérletet."
+                            }
+                        },
                         "mcp_settings": {
                             "name": "MCP",
                             "data": {
@@ -359,7 +370,6 @@
                         "model_config": {
                             "name": "Modell- és ügynökbeállítások",
                             "data": {
-                                "context_threshold": "Kontextusküszöb",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",

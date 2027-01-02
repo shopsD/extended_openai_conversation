@@ -160,19 +160,25 @@
             "step": {
                 "init": {
                     "data": {
-                        "max_tokens": "Μέγιστα tokens προς επιστροφή στην απάντηση",
-                        "chat_model": "Μοντέλο Ολοκλήρωσης",
-                        "max_function_calls_per_conversation": "Ήπιο όριο κλήσεων εργαλείων ανά γύρο",
-                        "tool_call_limit_grace": "Πρόσθετες απόπειρες κλήσης εργαλείων (αυστηρό όριο)",
                         "skills": "Skills",
                         "attach_username": "Επισύναψη Ονόματος Χρήστη στο Μήνυμα",
                         "context_truncate_strategy": "Πρόσθετες μέθοδοι διατήρησης περιεχομένου",
                         "advanced_options": "Advanced Options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "Αριθμός επιπλέον απορριφθεισών κλήσεων μετά το ήπιο όριο. Η τιμή 0 τερματίζει αμέσως στην επόμενη απόπειρα."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "Ρυθμίσεις μοντέλου",
+                            "data": {
+                                "chat_model": "Μοντέλο Ολοκλήρωσης",
+                                "max_tokens": "Μέγιστα tokens προς επιστροφή στην απάντηση",
+                                "context_threshold": "Όριο Περιεχομένου",
+                                "max_function_calls_per_conversation": "Ήπιο όριο κλήσεων εργαλείων ανά γύρο",
+                                "tool_call_limit_grace": "Πρόσθετες απόπειρες κλήσης εργαλείων (αυστηρό όριο)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "Αριθμός επιπλέον απορριφθεισών κλήσεων μετά το ήπιο όριο. Η τιμή 0 τερματίζει αμέσως στην επόμενη απόπειρα."
+                            }
+                        },
                         "system_prompt": {
                             "name": "Προτροπή συστήματος",
                             "data": {
@@ -206,7 +212,6 @@
                         "model_config": {
                             "name": "Ρυθμίσεις μοντέλου και πράκτορα",
                             "data": {
-                                "context_threshold": "Όριο Περιεχομένου",
                                 "temperature": "Θερμοκρασία",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
@@ -327,17 +332,23 @@
                 "init": {
                     "data": {
                         "name": "[%key:common::config_flow::data::name%]",
-                        "chat_model": "Model",
-                        "max_function_calls_per_conversation": "Ήπιο όριο κλήσεων εργαλείων ανά γύρο",
-                        "tool_call_limit_grace": "Πρόσθετες απόπειρες κλήσης εργαλείων (αυστηρό όριο)",
-                        "max_tokens": "Maximum tokens to return in response",
                         "context_truncate_strategy": "Πρόσθετες μέθοδοι διατήρησης περιεχομένου",
                         "advanced_options": "Advanced options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "Αριθμός επιπλέον απορριφθεισών κλήσεων μετά το ήπιο όριο. Η τιμή 0 τερματίζει αμέσως στην επόμενη απόπειρα."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "Ρυθμίσεις μοντέλου",
+                            "data": {
+                                "chat_model": "Model",
+                                "max_tokens": "Maximum tokens to return in response",
+                                "context_threshold": "Όριο περιεχομένου",
+                                "max_function_calls_per_conversation": "Ήπιο όριο κλήσεων εργαλείων ανά γύρο",
+                                "tool_call_limit_grace": "Πρόσθετες απόπειρες κλήσης εργαλείων (αυστηρό όριο)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "Αριθμός επιπλέον απορριφθεισών κλήσεων μετά το ήπιο όριο. Η τιμή 0 τερματίζει αμέσως στην επόμενη απόπειρα."
+                            }
+                        },
                         "mcp_settings": {
                             "name": "MCP",
                             "data": {
@@ -359,7 +370,6 @@
                         "model_config": {
                             "name": "Ρυθμίσεις μοντέλου και πράκτορα",
                             "data": {
-                                "context_threshold": "Όριο περιεχομένου",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",

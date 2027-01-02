@@ -309,19 +309,25 @@
             "step": {
                 "init": {
                     "data": {
-                        "max_tokens": "Maximum tokens to return in response",
-                        "chat_model": "Completion Model",
-                        "max_function_calls_per_conversation": "Tool-call soft limit per turn",
-                        "tool_call_limit_grace": "Additional tool-call attempts (hard limit)",
                         "skills": "Skills",
                         "attach_username": "Attach Username to Message",
             "context_truncate_strategy": "Additional context preservation methods",
                         "advanced_options": "Advanced Options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "Number of additional rejected tool-call attempts allowed after the soft limit. Set to 0 to stop immediately if the agent attempts another call."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "Model config",
+                            "data": {
+                                "chat_model": "Completion Model",
+                                "max_tokens": "Maximum tokens to return in response",
+                                "context_threshold": "Context Threshold",
+                                "max_function_calls_per_conversation": "Tool-call soft limit per turn",
+                                "tool_call_limit_grace": "Additional tool-call attempts (hard limit)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "Number of additional rejected tool-call attempts allowed after the soft limit. Set to 0 to stop immediately if the agent attempts another call."
+                            }
+                        },
                         "system_prompt": {
                             "name": "System prompt",
                             "data": {
@@ -358,7 +364,6 @@
                         "model_config": {
                             "name": "Model and agent settings",
                             "data": {
-                                "context_threshold": "Context Threshold",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
@@ -480,17 +485,23 @@
                 "init": {
                     "data": {
                         "name": "[%key:common::config_flow::data::name%]",
-                        "chat_model": "Model",
-                        "max_function_calls_per_conversation": "Tool-call soft limit per turn",
-                        "tool_call_limit_grace": "Additional tool-call attempts (hard limit)",
-                        "max_tokens": "Maximum tokens to return in response",
             "context_truncate_strategy": "Additional context preservation methods",
                         "advanced_options": "Advanced options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "Number of additional rejected tool-call attempts allowed after the soft limit. Set to 0 to stop immediately if the agent attempts another call."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "Model config",
+                            "data": {
+                                "chat_model": "Model",
+                                "max_tokens": "Maximum tokens to return in response",
+                                "context_threshold": "Context Threshold",
+                                "max_function_calls_per_conversation": "Tool-call soft limit per turn",
+                                "tool_call_limit_grace": "Additional tool-call attempts (hard limit)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "Number of additional rejected tool-call attempts allowed after the soft limit. Set to 0 to stop immediately if the agent attempts another call."
+                            }
+                        },
                         "mcp_settings": {
                             "name": "MCP",
                             "data": {
@@ -512,7 +523,6 @@
                         "model_config": {
                             "name": "Model and agent settings",
                             "data": {
-                                "context_threshold": "Context Threshold",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",

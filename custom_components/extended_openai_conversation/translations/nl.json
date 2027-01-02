@@ -160,19 +160,25 @@
             "step": {
                 "init": {
                     "data": {
-                        "max_tokens": "Maximale aantal tokens dat mag worden gegenereerd",
-                        "chat_model": "Completion Model",
-                        "max_function_calls_per_conversation": "Zachte limiet voor toolaanroepen per beurt",
-                        "tool_call_limit_grace": "Extra pogingen tot toolaanroepen (harde limiet)",
                         "skills": "Skills",
                         "attach_username": "Gebruikersnaam aan bericht toevoegen",
                         "context_truncate_strategy": "Aanvullende methoden voor contextbehoud",
                         "advanced_options": "Advanced Options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "Aantal extra geweigerde toolaanroepen na de zachte limiet. Bij 0 stopt de beurt onmiddellijk bij de volgende poging."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "Modelconfiguratie",
+                            "data": {
+                                "chat_model": "Completion Model",
+                                "max_tokens": "Maximale aantal tokens dat mag worden gegenereerd",
+                                "context_threshold": "Context Threshold",
+                                "max_function_calls_per_conversation": "Zachte limiet voor toolaanroepen per beurt",
+                                "tool_call_limit_grace": "Extra pogingen tot toolaanroepen (harde limiet)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "Aantal extra geweigerde toolaanroepen na de zachte limiet. Bij 0 stopt de beurt onmiddellijk bij de volgende poging."
+                            }
+                        },
                         "system_prompt": {
                             "name": "Systeemprompt",
                             "data": {
@@ -206,7 +212,6 @@
                         "model_config": {
                             "name": "Model- en agentinstellingen",
                             "data": {
-                                "context_threshold": "Context Threshold",
                                 "temperature": "Temperatuur",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
@@ -327,17 +332,23 @@
                 "init": {
                     "data": {
                         "name": "[%key:common::config_flow::data::name%]",
-                        "chat_model": "Model",
-                        "max_function_calls_per_conversation": "Zachte limiet voor toolaanroepen per beurt",
-                        "tool_call_limit_grace": "Extra pogingen tot toolaanroepen (harde limiet)",
-                        "max_tokens": "Maximum tokens to return in response",
                         "context_truncate_strategy": "Aanvullende methoden voor contextbehoud",
                         "advanced_options": "Advanced options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "Aantal extra geweigerde toolaanroepen na de zachte limiet. Bij 0 stopt de beurt onmiddellijk bij de volgende poging."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "Modelconfiguratie",
+                            "data": {
+                                "chat_model": "Model",
+                                "max_tokens": "Maximum tokens to return in response",
+                                "context_threshold": "Contextdrempel",
+                                "max_function_calls_per_conversation": "Zachte limiet voor toolaanroepen per beurt",
+                                "tool_call_limit_grace": "Extra pogingen tot toolaanroepen (harde limiet)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "Aantal extra geweigerde toolaanroepen na de zachte limiet. Bij 0 stopt de beurt onmiddellijk bij de volgende poging."
+                            }
+                        },
                         "mcp_settings": {
                             "name": "MCP",
                             "data": {
@@ -359,7 +370,6 @@
                         "model_config": {
                             "name": "Model- en agentinstellingen",
                             "data": {
-                                "context_threshold": "Contextdrempel",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",

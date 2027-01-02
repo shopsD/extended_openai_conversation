@@ -160,19 +160,25 @@
             "step": {
                 "init": {
                     "data": {
-                        "max_tokens": "Número máximo de tokens da resposta",
-                        "chat_model": "Modelo da Conclusão",
-                        "max_function_calls_per_conversation": "Limite flexível de chamadas de ferramentas por turno",
-                        "tool_call_limit_grace": "Tentativas adicionais de chamadas de ferramentas (limite rígido)",
                         "skills": "Skills",
                         "attach_username": "Anexar nome do usuário na mensagem",
                         "context_truncate_strategy": "Métodos adicionais de preservação de contexto",
                         "advanced_options": "Advanced Options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "Número de tentativas adicionais rejeitadas após o limite flexível. Defina 0 para encerrar imediatamente na próxima tentativa."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "Configuração do modelo",
+                            "data": {
+                                "chat_model": "Modelo da Conclusão",
+                                "max_tokens": "Número máximo de tokens da resposta",
+                                "context_threshold": "Limite do contexto",
+                                "max_function_calls_per_conversation": "Limite flexível de chamadas de ferramentas por turno",
+                                "tool_call_limit_grace": "Tentativas adicionais de chamadas de ferramentas (limite rígido)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "Número de tentativas adicionais rejeitadas após o limite flexível. Defina 0 para encerrar imediatamente na próxima tentativa."
+                            }
+                        },
                         "system_prompt": {
                             "name": "Prompt do sistema",
                             "data": {
@@ -206,7 +212,6 @@
                         "model_config": {
                             "name": "Configurações do modelo e agente",
                             "data": {
-                                "context_threshold": "Limite do contexto",
                                 "temperature": "Temperatura",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
@@ -327,17 +332,23 @@
                 "init": {
                     "data": {
                         "name": "[%key:common::config_flow::data::name%]",
-                        "chat_model": "Model",
-                        "max_function_calls_per_conversation": "Limite flexível de chamadas de ferramentas por turno",
-                        "tool_call_limit_grace": "Tentativas adicionais de chamadas de ferramentas (limite rígido)",
-                        "max_tokens": "Maximum tokens to return in response",
                         "context_truncate_strategy": "Métodos adicionais de preservação de contexto",
                         "advanced_options": "Advanced options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "Número de tentativas adicionais rejeitadas após o limite flexível. Defina 0 para encerrar imediatamente na próxima tentativa."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "Configuração do modelo",
+                            "data": {
+                                "chat_model": "Model",
+                                "max_tokens": "Maximum tokens to return in response",
+                                "context_threshold": "Limite do contexto",
+                                "max_function_calls_per_conversation": "Limite flexível de chamadas de ferramentas por turno",
+                                "tool_call_limit_grace": "Tentativas adicionais de chamadas de ferramentas (limite rígido)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "Número de tentativas adicionais rejeitadas após o limite flexível. Defina 0 para encerrar imediatamente na próxima tentativa."
+                            }
+                        },
                         "mcp_settings": {
                             "name": "MCP",
                             "data": {
@@ -359,7 +370,6 @@
                         "model_config": {
                             "name": "Configurações do modelo e agente",
                             "data": {
-                                "context_threshold": "Limite do contexto",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",

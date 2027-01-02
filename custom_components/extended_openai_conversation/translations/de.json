@@ -160,19 +160,25 @@
             "step": {
                 "init": {
                     "data": {
-                        "max_tokens": "Maximale Anzahl an Tokens, die in einer Antwort zurückgegeben werden",
-                        "chat_model": "Completion Model",
-                        "max_function_calls_per_conversation": "Weiches Werkzeugaufruflimit pro Runde",
-                        "tool_call_limit_grace": "Zusätzliche Werkzeugaufrufversuche (hartes Limit)",
                         "skills": "Skills",
                         "attach_username": "Benutzernamen mitgeben",
                         "context_truncate_strategy": "Zusätzliche Methoden zur Kontexterhaltung",
                         "advanced_options": "Advanced Options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "Anzahl zusätzlicher abgelehnter Werkzeugaufrufe nach dem weichen Limit. 0 beendet den Vorgang beim nächsten Versuch sofort."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "Modellkonfiguration",
+                            "data": {
+                                "chat_model": "Completion Model",
+                                "max_tokens": "Maximale Anzahl an Tokens, die in einer Antwort zurückgegeben werden",
+                                "context_threshold": "Context Threshold",
+                                "max_function_calls_per_conversation": "Weiches Werkzeugaufruflimit pro Runde",
+                                "tool_call_limit_grace": "Zusätzliche Werkzeugaufrufversuche (hartes Limit)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "Anzahl zusätzlicher abgelehnter Werkzeugaufrufe nach dem weichen Limit. 0 beendet den Vorgang beim nächsten Versuch sofort."
+                            }
+                        },
                         "system_prompt": {
                             "name": "System-Prompt",
                             "data": {
@@ -206,7 +212,6 @@
                         "model_config": {
                             "name": "Modell- und Agenteneinstellungen",
                             "data": {
-                                "context_threshold": "Context Threshold",
                                 "temperature": "Temperatur",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
@@ -327,17 +332,23 @@
                 "init": {
                     "data": {
                         "name": "[%key:common::config_flow::data::name%]",
-                        "chat_model": "Model",
-                        "max_function_calls_per_conversation": "Weiches Werkzeugaufruflimit pro Runde",
-                        "tool_call_limit_grace": "Zusätzliche Werkzeugaufrufversuche (hartes Limit)",
-                        "max_tokens": "Maximum tokens to return in response",
                         "context_truncate_strategy": "Zusätzliche Methoden zur Kontexterhaltung",
                         "advanced_options": "Advanced options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "Anzahl zusätzlicher abgelehnter Werkzeugaufrufe nach dem weichen Limit. 0 beendet den Vorgang beim nächsten Versuch sofort."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "Modellkonfiguration",
+                            "data": {
+                                "chat_model": "Model",
+                                "max_tokens": "Maximum tokens to return in response",
+                                "context_threshold": "Kontextschwellenwert",
+                                "max_function_calls_per_conversation": "Weiches Werkzeugaufruflimit pro Runde",
+                                "tool_call_limit_grace": "Zusätzliche Werkzeugaufrufversuche (hartes Limit)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "Anzahl zusätzlicher abgelehnter Werkzeugaufrufe nach dem weichen Limit. 0 beendet den Vorgang beim nächsten Versuch sofort."
+                            }
+                        },
                         "mcp_settings": {
                             "name": "MCP",
                             "data": {
@@ -359,7 +370,6 @@
                         "model_config": {
                             "name": "Modell- und Agenteneinstellungen",
                             "data": {
-                                "context_threshold": "Kontextschwellenwert",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",

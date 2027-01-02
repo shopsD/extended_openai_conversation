@@ -596,6 +596,15 @@ def _flatten_form_sections(
 
 
 _MAIN_SECTIONS: dict[str, frozenset[str]] = {
+    "model_config": frozenset(
+        {
+            CONF_CHAT_MODEL,
+            CONF_MAX_TOKENS,
+            CONF_CONTEXT_THRESHOLD,
+            CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
+            CONF_TOOL_CALL_LIMIT_GRACE,
+        }
+    ),
     "system_prompt": frozenset({CONF_PROMPT}),
     "custom_functions": frozenset({CONF_FUNCTION_TOOLS}),
     "mcp_settings": frozenset(
@@ -2706,6 +2715,7 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
                 return await self.async_step_init()
             user_input = {
                 **self.options,
+                **(self._temp_data or {}),
                 **(self._advanced_draft or {}),
                 **submitted,
             }
@@ -2794,9 +2804,6 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
 
         schema: dict[Any, Any] = {}
         _add_activity_history_schema(schema)
-        schema[
-            vol.Optional(CONF_CONTEXT_THRESHOLD, default=DEFAULT_CONTEXT_THRESHOLD)
-        ] = int
 
         # Add top_p if supported
         if model_config["supports_top_p"]:
@@ -3085,6 +3092,10 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
                 default=DEFAULT_MAX_TOKENS,
             ): int,
             vol.Optional(
+                CONF_CONTEXT_THRESHOLD,
+                default=DEFAULT_CONTEXT_THRESHOLD,
+            ): int,
+            vol.Optional(
                 CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
                 default=DEFAULT_MAX_FUNCTION_CALLS_PER_CONVERSATION,
             ): vol.All(vol.Coerce(int), vol.Range(min=0)),
@@ -3253,6 +3264,10 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
                     default=DEFAULT_MAX_TOKENS,
                 ): int,
                 vol.Optional(
+                    CONF_CONTEXT_THRESHOLD,
+                    default=DEFAULT_CONTEXT_THRESHOLD,
+                ): int,
+                vol.Optional(
                     CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
                     default=form_options.get(
                         CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
@@ -3356,6 +3371,7 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
                 return await self.async_step_init()
             user_input = {
                 **self.options,
+                **(self._temp_data or {}),
                 **(self._advanced_draft or {}),
                 **submitted,
             }
@@ -3444,9 +3460,6 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
 
         schema: dict[Any, Any] = {}
         _add_activity_history_schema(schema)
-        schema[
-            vol.Optional(CONF_CONTEXT_THRESHOLD, default=DEFAULT_CONTEXT_THRESHOLD)
-        ] = int
 
         # Add top_p if supported
         if model_config["supports_top_p"]:

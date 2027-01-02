@@ -160,19 +160,25 @@
             "step": {
                 "init": {
                     "data": {
-                        "max_tokens": "Maximum tokens to return in response",
-                        "chat_model": "Completion Model",
-                        "max_function_calls_per_conversation": "턴당 도구 호출 소프트 제한",
-                        "tool_call_limit_grace": "추가 도구 호출 시도 (하드 제한)",
                         "skills": "Skills",
                         "attach_username": "Attach Username to Message",
                         "context_truncate_strategy": "추가 컨텍스트 보존 방법",
                         "advanced_options": "Advanced Options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "소프트 제한 이후 허용되는 추가 거부 도구 호출 시도 횟수입니다. 0이면 다음 시도에서 즉시 종료합니다."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "모델 설정",
+                            "data": {
+                                "chat_model": "Completion Model",
+                                "max_tokens": "Maximum tokens to return in response",
+                                "context_threshold": "Context Threshold",
+                                "max_function_calls_per_conversation": "턴당 도구 호출 소프트 제한",
+                                "tool_call_limit_grace": "추가 도구 호출 시도 (하드 제한)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "소프트 제한 이후 허용되는 추가 거부 도구 호출 시도 횟수입니다. 0이면 다음 시도에서 즉시 종료합니다."
+                            }
+                        },
                         "system_prompt": {
                             "name": "시스템 프롬프트",
                             "data": {
@@ -206,7 +212,6 @@
                         "model_config": {
                             "name": "모델 및 에이전트 설정",
                             "data": {
-                                "context_threshold": "Context Threshold",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
@@ -327,17 +332,23 @@
                 "init": {
                     "data": {
                         "name": "[%key:common::config_flow::data::name%]",
-                        "chat_model": "Model",
-                        "max_function_calls_per_conversation": "턴당 도구 호출 소프트 제한",
-                        "tool_call_limit_grace": "추가 도구 호출 시도 (하드 제한)",
-                        "max_tokens": "Maximum tokens to return in response",
                         "context_truncate_strategy": "추가 컨텍스트 보존 방법",
                         "advanced_options": "Advanced options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "소프트 제한 이후 허용되는 추가 거부 도구 호출 시도 횟수입니다. 0이면 다음 시도에서 즉시 종료합니다."
-                    },
                     "sections": {
+                        "model_config": {
+                            "name": "모델 설정",
+                            "data": {
+                                "chat_model": "Model",
+                                "max_tokens": "Maximum tokens to return in response",
+                                "context_threshold": "컨텍스트 임계값",
+                                "max_function_calls_per_conversation": "턴당 도구 호출 소프트 제한",
+                                "tool_call_limit_grace": "추가 도구 호출 시도 (하드 제한)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "소프트 제한 이후 허용되는 추가 거부 도구 호출 시도 횟수입니다. 0이면 다음 시도에서 즉시 종료합니다."
+                            }
+                        },
                         "mcp_settings": {
                             "name": "MCP",
                             "data": {
@@ -359,7 +370,6 @@
                         "model_config": {
                             "name": "모델 및 에이전트 설정",
                             "data": {
-                                "context_threshold": "컨텍스트 임계값",
                                 "temperature": "Temperature",
                                 "top_p": "Top P",
                                 "reasoning_effort": "Reasoning effort",
