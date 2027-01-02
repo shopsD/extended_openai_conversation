@@ -616,9 +616,9 @@ def _section_main_schema(schema: vol.Schema) -> vol.Schema:
     grouped: dict[str, dict[Any, Any]] = {name: {} for name in _MAIN_SECTIONS}
     for marker, validator in fields.items():
         field = getattr(marker, "schema", marker)
-        for name, names in _MAIN_SECTIONS.items():
+        for group_name, names in _MAIN_SECTIONS.items():
             if field in names:
-                grouped[name][marker] = validator
+                grouped[group_name][marker] = validator
                 break
 
     result: dict[Any, Any] = {}
