@@ -160,90 +160,164 @@
             "step": {
                 "init": {
                     "data": {
-                        "max_tokens": "Número máximo de tokens da resposta",
-                        "model": "Modelo da Conclusão",
-                        "prompt": "Template do Prompt",
-                        "max_function_calls_per_conversation": "Limite flexível de chamadas de ferramentas por turno",
-                        "tool_call_limit_grace": "Tentativas adicionais de chamadas de ferramentas (limite rígido)",
                         "skills": "Skills",
-                        "mcp_servers": "Servidores MCP",
-                        "mcp_auto_add_permanent_tools": "Adicionar automaticamente ferramentas MCP permanentes",
-                        "mcp_auto_add_default_prompt": "Adicionar automaticamente o prompt MCP padrão",
-                        "functions": "Funções",
                         "attach_username": "Anexar nome do usuário na mensagem",
-                        "context_threshold": "Limite do contexto",
                         "context_truncate_strategy": "Métodos adicionais de preservação de contexto",
                         "advanced_options": "Advanced Options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "Número de tentativas adicionais rejeitadas após o limite flexível. Defina 0 para encerrar imediatamente na próxima tentativa.",
-                        "mcp_auto_add_permanent_tools": "Adiciona automaticamente os catálogos de ferramentas MCP permanentes como mensagens de sistema separadas. Ativar esta opção e também inserir `permanent_mcp_tools` duplicará o catálogo.",
-                        "mcp_auto_add_default_prompt": "Adiciona automaticamente as instruções de uso do MCP como uma mensagem de sistema separada. Ativar esta opção e também inserir `default_mcp_prompt` duplicará as instruções."
+                    "sections": {
+                        "model_config": {
+                            "name": "Configuração do modelo",
+                            "data": {
+                                "chat_model": "Modelo da Conclusão",
+                                "max_tokens": "Número máximo de tokens da resposta",
+                                "context_threshold": "Limite do contexto",
+                                "max_function_calls_per_conversation": "Limite flexível de chamadas de ferramentas por turno",
+                                "tool_call_limit_grace": "Tentativas adicionais de chamadas de ferramentas (limite rígido)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "Número de tentativas adicionais rejeitadas após o limite flexível. Defina 0 para encerrar imediatamente na próxima tentativa."
+                            }
+                        },
+                        "system_prompt": {
+                            "name": "Prompt do sistema",
+                            "data": {
+                                "prompt": "Template do Prompt"
+                            }
+                        },
+                        "custom_functions": {
+                            "name": "Funções",
+                            "data": {
+                                "functions": "Modelo de funções"
+                            }
+                        },
+                        "mcp_settings": {
+                            "name": "MCP",
+                            "data": {
+                                "mcp_servers": "Servidores MCP",
+                                "mcp_auto_add_permanent_tools": "Adicionar automaticamente ferramentas MCP permanentes",
+                                "mcp_auto_add_default_prompt": "Adicionar automaticamente o prompt MCP padrão"
+                            },
+                            "data_description": {
+                                "mcp_auto_add_permanent_tools": "Adiciona automaticamente os catálogos de ferramentas MCP permanentes como mensagens de sistema separadas. Ativar esta opção e também inserir `permanent_mcp_tools` duplicará o catálogo.",
+                                "mcp_auto_add_default_prompt": "Adiciona automaticamente as instruções de uso do MCP como uma mensagem de sistema separada. Ativar esta opção e também inserir `default_mcp_prompt` duplicará as instruções."
+                            }
+                        }
                     }
                 },
                 "advanced": {
                     "title": "Advanced Options",
                     "description": "Memórias arquivadas armazenadas para este agente: {stored_memory_count}\nMemórias temporárias durante o turno para este agente: {temporary_memory_count}",
-                    "data": {
-                        "temperature": "Temperatura",
-                        "top_p": "Top P",
-                        "reasoning_effort": "Reasoning effort",
-                        "service_tier": "Service tier",
-                        "shorten_tool_call_id": "Shorten tool call IDs",
-                        "cancel_active_conversation": "Cancelar o turno ativo com uma nova mensagem",
-                        "tool_error_reporting": "Relatório de erros das ferramentas",
-                        "tool_result_pagination": "Paginar resultados grandes das ferramentas",
-                        "tool_result_page_tokens": "Tamanho da página de resultados (tokens estimados)",
-                        "tool_result_ttl_turns": "Validade dos snapshots de ferramentas (turnos)",
-                        "tool_result_ttl_time": "Validade dos snapshots de ferramentas (tempo)",
-                        "context_compaction_target": "Meta do prompt compactado",
-                        "activity_history_turns": "Turnos de atividade armazenados",
-                        "reasoning_loop_detection": "Detectar ciclos de raciocínio",
-                        "reasoning_loop_repetitions": "Repetições exatas antes de parar",
-                        "context_compaction_intra_turn": "Ativar compactação de contexto durante o turno",
-                        "clear_embedding_history": "Limpar os arquivos armazenados deste agente ao salvar",
-                        "clear_intra_turn_embeddings": "Limpar contexto temporário durante o turno ao salvar",
-                        "context_compaction_recent_turns": "Turnos recentes a preservar",
-                        "context_compaction_prompt": "Prompt de compactação",
-                        "context_keyword_recall_max_tokens": "Tamanho da página de recuperação literal (tokens estimados)",
-                        "embedding_chunk_size": "Tamanho máximo do bloco de embedding (tokens estimados)",
-                        "embedding_history_retention": "Retenção de conversas arquivadas",
-                        "context_recall_max_tokens": "Contexto recuperado ativo máximo (tokens estimados)",
-                        "context_recall_max_results": "Máximo de resultados de context_recall",
-                        "context_recall_close_match_tolerance": "Tolerância de memórias semelhantes",
-                        "context_recall_rerank": "Ativar reordenação da recuperação",
-                        "context_recall_rerank_min_score": "Pontuação mínima de relevância do reordenador",
-                        "context_recall_rerank_max_candidate_tokens": "Tamanho máximo do candidato do reordenador (tokens estimados)",
-                        "context_recall_snapshot_ttl_turns": "Duração do snapshot de recuperação (turnos)",
-                        "context_recall_snapshot_ttl_time": "Duração do snapshot de recuperação (tempo)"
+                    "sections": {
+                        "model_config": {
+                            "name": "Configurações do modelo e agente",
+                            "data": {
+                                "temperature": "Temperatura",
+                                "top_p": "Top P",
+                                "reasoning_effort": "Reasoning effort",
+                                "service_tier": "Service tier",
+                                "shorten_tool_call_id": "Shorten tool call IDs",
+                                "cancel_active_conversation": "Cancelar o turno ativo com uma nova mensagem",
+                                "tool_error_reporting": "Relatório de erros das ferramentas",
+                                "activity_history_turns": "Turnos de atividade armazenados",
+                                "reasoning_loop_detection": "Detectar ciclos de raciocínio",
+                                "reasoning_loop_repetitions": "Repetições exatas antes de parar"
+                            },
+                            "data_description": {
+                                "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                                "cancel_active_conversation": "Permite que uma nova mensagem na mesma conversa cancele e substitua o turno ativo. As ações e chamadas de ferramentas já concluídas não podem ser desfeitas.",
+                                "tool_error_reporting": "Escolha quantas informações de erro são retornadas ao agente quando uma chamada de ferramenta falha. Os detalhes completos são sempre registrados no Home Assistant.",
+                                "reasoning_loop_detection": "Encerra o turno quando o raciocínio se repete exatamente.",
+                                "reasoning_loop_repetitions": "Número de repetições exatas necessárias para encerrar o turno."
+                            }
+                        },
+                        "rolling_summary": {
+                            "name": "Resumo contínuo",
+                            "data": {
+                                "context_compaction_target": "Meta do prompt compactado",
+                                "context_compaction_recent_turns": "Turnos recentes a preservar",
+                                "context_compaction_prompt": "Prompt de compactação"
+                            },
+                            "data_description": {
+                                "context_compaction_target": "Tamanho desejado em tokens para o resumo e o histórico anterior mantido. A solicitação completa (turno atual e conteúdo compactado) deve respeitar o limite de contexto.",
+                                "context_compaction_recent_turns": "Número de turnos recentes completos da conversa a preservar sem alterações após a compactação. As chamadas de ferramentas e os resultados permanecem juntos.",
+                                "context_compaction_prompt": "Instruções usadas para resumir o histórico anterior da conversa. A transcrição e o limite de tokens são fornecidos separadamente."
+                            }
+                        },
+                        "embeddings": {
+                            "name": "Embeddings",
+                            "data": {
+                                "embedding_chunk_size": "Tamanho máximo do bloco de embedding (tokens estimados)",
+                                "context_recall_max_tokens": "Contexto recuperado ativo máximo (tokens estimados)",
+                                "context_recall_max_results": "Máximo de resultados de context_recall",
+                                "context_recall_close_match_tolerance": "Tolerância de memórias semelhantes"
+                            },
+                            "data_description": {
+                                "embedding_chunk_size": "Número máximo estimado de tokens enviados em uma entrada de embedding para este agente.",
+                                "context_recall_max_tokens": "Número total máximo estimado de tokens de contexto derivado de embeddings mantidos em qualquer solicitação ao modelo, incluindo recuperação automática, resultados de context_recall e páginas de snapshot consultadas.",
+                                "context_recall_max_results": "Número máximo de memórias que o modelo pode solicitar ao context_recall. O modelo pode solicitar menos. O padrão é 20.",
+                                "context_recall_close_match_tolerance": "Informa memórias excluídas cuja pontuação esteja dentro deste valor do resultado selecionado com menor pontuação. Deixe vazio para desativar. Insira um número maior que 0 para ativar. Os intervalos dependem do modelo de embeddings ou reranker ativo."
+                            }
+                        },
+                        "reranking": {
+                            "name": "Reordenação",
+                            "data": {
+                                "context_recall_rerank": "Ativar reordenação da recuperação",
+                                "context_recall_rerank_min_score": "Pontuação mínima de relevância do reordenador",
+                                "context_recall_rerank_max_candidate_tokens": "Tamanho máximo do candidato do reordenador (tokens estimados)"
+                            },
+                            "data_description": {
+                                "context_recall_rerank": "Reordena os candidatos selecionados por embeddings antes de retorná-los ou inseri-los automaticamente.",
+                                "context_recall_rerank_min_score": "Descarta resultados abaixo desta pontuação. Deixe vazio para aceitar todos. O intervalo depende do modelo de reordenação.",
+                                "context_recall_rerank_max_candidate_tokens": "Máximo estimado de tokens de cada bloco de embedding correspondente enviado ao reordenador. Deixe vazio para enviar o bloco completo."
+                            }
+                        },
+                        "literal_search": {
+                            "name": "Busca literal",
+                            "data": {
+                                "context_keyword_recall_max_tokens": "Tamanho da página de recuperação literal (tokens estimados)"
+                            },
+                            "data_description": {
+                                "context_keyword_recall_max_tokens": "Número máximo de tokens estimados retornados em cada página de pesquisa literal. As mensagens correspondentes muito grandes são divididas em fragmentos literais ordenados."
+                            }
+                        },
+                        "shared_context": {
+                            "name": "Contexto e recuperação compartilhados",
+                            "data": {
+                                "context_compaction_intra_turn": "Ativar compactação de contexto durante o turno",
+                                "embedding_history_retention": "Retenção de conversas arquivadas",
+                                "context_recall_snapshot_ttl_turns": "Duração do snapshot de recuperação (turnos)",
+                                "context_recall_snapshot_ttl_time": "Duração do snapshot de recuperação (tempo)",
+                                "clear_embedding_history": "Limpar os arquivos armazenados deste agente ao salvar",
+                                "clear_intra_turn_embeddings": "Limpar contexto temporário durante o turno ao salvar"
+                            },
+                            "data_description": {
+                                "context_compaction_intra_turn": "Permite que a estratégia de contexto selecionada reduza trocas concluídas de chamadas de ferramentas durante um turno ativo quando a solicitação excederia o limite de contexto.",
+                                "embedding_history_retention": "Retenção compartilhada pela recuperação semântica por embeddings e pela pesquisa literal de texto. Insira um número inteiro positivo seguido de m, h ou d.",
+                                "context_recall_snapshot_ttl_turns": "Número de turnos seguintes do usuário durante os quais um snapshot de recuperação truncado permanece disponível. Deixe em branco para desativar a expiração baseada em turnos. Consultar o snapshot com sucesso redefine sua duração.",
+                                "context_recall_snapshot_ttl_time": "Tempo máximo em que um snapshot de recuperação permanece disponível. Insira um número inteiro positivo seguido de m para minutos, h para horas ou d para dias. Sem sufixo, são usados dias. Consultar o snapshot com sucesso redefine essa duração.",
+                                "clear_embedding_history": "Esta ação não é salva e remove os arquivos persistentes deste agente.",
+                                "clear_intra_turn_embeddings": "Esta ação nunca é salva como configuração. Quando selecionada, todo o contexto temporário arquivado durante o turno deste agente é removido ao salvar a configuração."
+                            }
+                        },
+                        "tool_pagination": {
+                            "name": "Paginação de resultados de ferramentas",
+                            "data": {
+                                "tool_result_pagination": "Paginar resultados grandes das ferramentas",
+                                "tool_result_page_tokens": "Tamanho da página de resultados (tokens estimados)",
+                                "tool_result_ttl_turns": "Validade dos snapshots de ferramentas (turnos)",
+                                "tool_result_ttl_time": "Validade dos snapshots de ferramentas (tempo)"
+                            },
+                            "data_description": {
+                                "tool_result_pagination": "Guardar resultados grandes das ferramentas na memória e permitir ao agente consultar o resultado em páginas menores.",
+                                "tool_result_page_tokens": "Máximo estimado de tokens por página, incluindo metadados. As páginas podem ser menores para caber no contexto disponível.",
+                                "tool_result_ttl_turns": "Número positivo de turnos seguintes do usuário. Deixe vazio para desativar a expiração por turnos. A consulta dos resultados das ferramentas renova a validade.",
+                                "tool_result_ttl_time": "Duração positiva: m para minutos, h para horas, d para dias; sem sufixo são dias. A consulta dos resultados das ferramentas renova a validade."
+                            }
+                        }
                     },
-                    "data_description": {
-                        "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
-                        "reasoning_loop_detection": "Encerra o turno quando o raciocínio se repete exatamente.",
-                        "reasoning_loop_repetitions": "Número de repetições exatas necessárias para encerrar o turno.",
-                        "cancel_active_conversation": "Permite que uma nova mensagem na mesma conversa cancele e substitua o turno ativo. As ações e chamadas de ferramentas já concluídas não podem ser desfeitas.",
-                        "tool_error_reporting": "Escolha quantas informações de erro são retornadas ao agente quando uma chamada de ferramenta falha. Os detalhes completos são sempre registrados no Home Assistant.",
-                        "tool_result_pagination": "Guardar resultados grandes das ferramentas na memória e permitir ao agente consultar o resultado em páginas menores.",
-                        "tool_result_page_tokens": "Máximo estimado de tokens por página, incluindo metadados. As páginas podem ser menores para caber no contexto disponível.",
-                        "tool_result_ttl_turns": "Número positivo de turnos seguintes do usuário. Deixe vazio para desativar a expiração por turnos. A consulta dos resultados das ferramentas renova a validade.",
-                        "tool_result_ttl_time": "Duração positiva: m para minutos, h para horas, d para dias; sem sufixo são dias. A consulta dos resultados das ferramentas renova a validade.",
-                        "context_compaction_target": "Tamanho desejado em tokens para o resumo e o histórico anterior mantido. A solicitação completa (turno atual e conteúdo compactado) deve respeitar o limite de contexto.",
-                        "context_compaction_intra_turn": "Permite que a estratégia de contexto selecionada reduza trocas concluídas de chamadas de ferramentas durante um turno ativo quando a solicitação excederia o limite de contexto.",
-                        "clear_embedding_history": "Esta ação não é salva e remove os arquivos persistentes deste agente.",
-                        "clear_intra_turn_embeddings": "Esta ação nunca é salva como configuração. Quando selecionada, todo o contexto temporário arquivado durante o turno deste agente é removido ao salvar a configuração.",
-                        "context_compaction_recent_turns": "Número de turnos recentes completos da conversa a preservar sem alterações após a compactação. As chamadas de ferramentas e os resultados permanecem juntos.",
-                        "context_compaction_prompt": "Instruções usadas para resumir o histórico anterior da conversa. A transcrição e o limite de tokens são fornecidos separadamente.",
-                        "context_keyword_recall_max_tokens": "Número máximo de tokens estimados retornados em cada página de pesquisa literal. As mensagens correspondentes muito grandes são divididas em fragmentos literais ordenados.",
-                        "embedding_chunk_size": "Número máximo estimado de tokens enviados em uma entrada de embedding para este agente.",
-                        "embedding_history_retention": "Retenção compartilhada pela recuperação semântica por embeddings e pela pesquisa literal de texto. Insira um número inteiro positivo seguido de m, h ou d.",
-                        "context_recall_max_tokens": "Número total máximo estimado de tokens de contexto derivado de embeddings mantidos em qualquer solicitação ao modelo, incluindo recuperação automática, resultados de context_recall e páginas de snapshot consultadas.",
-                        "context_recall_max_results": "Número máximo de memórias que o modelo pode solicitar ao context_recall. O modelo pode solicitar menos. O padrão é 20.",
-                        "context_recall_close_match_tolerance": "Informa memórias excluídas cuja pontuação esteja dentro deste valor do resultado selecionado com menor pontuação. Deixe vazio para desativar. Insira um número maior que 0 para ativar. Os intervalos dependem do modelo de embeddings ou reranker ativo.",
-                        "context_recall_rerank": "Reordena os candidatos selecionados por embeddings antes de retorná-los ou inseri-los automaticamente.",
-                        "context_recall_rerank_min_score": "Descarta resultados abaixo desta pontuação. Deixe vazio para aceitar todos. O intervalo depende do modelo de reordenação.",
-                        "context_recall_rerank_max_candidate_tokens": "Máximo estimado de tokens de cada bloco de embedding correspondente enviado ao reordenador. Deixe vazio para enviar o bloco completo.",
-                        "context_recall_snapshot_ttl_turns": "Número de turnos seguintes do usuário durante os quais um snapshot de recuperação truncado permanece disponível. Deixe em branco para desativar a expiração baseada em turnos. Consultar o snapshot com sucesso redefine sua duração.",
-                        "context_recall_snapshot_ttl_time": "Tempo máximo em que um snapshot de recuperação permanece disponível. Insira um número inteiro positivo seguido de m para minutos, h para horas ou d para dias. Sem sufixo, são usados dias. Consultar o snapshot com sucesso redefine essa duração."
+                    "data": {
+                        "back_to_agent_settings": "Voltar"
                     }
                 }
             }
@@ -258,84 +332,148 @@
                 "init": {
                     "data": {
                         "name": "[%key:common::config_flow::data::name%]",
-                        "chat_model": "Model",
-                        "max_function_calls_per_conversation": "Limite flexível de chamadas de ferramentas por turno",
-                        "tool_call_limit_grace": "Tentativas adicionais de chamadas de ferramentas (limite rígido)",
-                        "max_tokens": "Maximum tokens to return in response",
-                        "mcp_servers": "Servidores MCP",
-                        "mcp_permanent_tools_placement": "Posicionamento das ferramentas MCP permanentes",
-                        "mcp_default_prompt_placement": "Posicionamento do prompt MCP padrão",
-                        "context_threshold": "Limite do contexto",
                         "context_truncate_strategy": "Métodos adicionais de preservação de contexto",
                         "advanced_options": "Advanced options"
                     },
-                    "data_description": {
-                        "tool_call_limit_grace": "Número de tentativas adicionais rejeitadas após o limite flexível. Defina 0 para encerrar imediatamente na próxima tentativa.",
-                        "mcp_permanent_tools_placement": "Escolha onde inserir automaticamente os catálogos de ferramentas MCP permanentes ou desative a inserção automática.",
-                        "mcp_default_prompt_placement": "Escolha onde inserir automaticamente as instruções de uso padrão do MCP ou desative a inserção automática."
+                    "sections": {
+                        "model_config": {
+                            "name": "Configuração do modelo",
+                            "data": {
+                                "chat_model": "Model",
+                                "max_tokens": "Maximum tokens to return in response",
+                                "context_threshold": "Limite do contexto",
+                                "max_function_calls_per_conversation": "Limite flexível de chamadas de ferramentas por turno",
+                                "tool_call_limit_grace": "Tentativas adicionais de chamadas de ferramentas (limite rígido)"
+                            },
+                            "data_description": {
+                                "tool_call_limit_grace": "Número de tentativas adicionais rejeitadas após o limite flexível. Defina 0 para encerrar imediatamente na próxima tentativa."
+                            }
+                        },
+                        "mcp_settings": {
+                            "name": "MCP",
+                            "data": {
+                                "mcp_servers": "Servidores MCP",
+                                "mcp_permanent_tools_placement": "Posicionamento das ferramentas MCP permanentes",
+                                "mcp_default_prompt_placement": "Posicionamento do prompt MCP padrão"
+                            },
+                            "data_description": {
+                                "mcp_permanent_tools_placement": "Escolha onde inserir automaticamente os catálogos de ferramentas MCP permanentes ou desative a inserção automática.",
+                                "mcp_default_prompt_placement": "Escolha onde inserir automaticamente as instruções de uso padrão do MCP ou desative a inserção automática."
+                            }
+                        }
                     }
                 },
                 "advanced": {
                     "title": "Advanced options",
                     "description": "Memórias arquivadas armazenadas para este agente: {stored_memory_count}\nMemórias temporárias durante o turno para este agente: {temporary_memory_count}",
-                    "data": {
-                        "temperature": "Temperature",
-                        "top_p": "Top P",
-                        "reasoning_effort": "Reasoning effort",
-                        "service_tier": "Service tier",
-                        "shorten_tool_call_id": "Shorten tool call IDs",
-                        "tool_error_reporting": "Relatório de erros das ferramentas",
-                        "tool_result_pagination": "Paginar resultados grandes das ferramentas",
-                        "tool_result_page_tokens": "Tamanho da página de resultados (tokens estimados)",
-                        "tool_result_ttl_turns": "Validade dos snapshots de ferramentas (turnos)",
-                        "tool_result_ttl_time": "Validade dos snapshots de ferramentas (tempo)",
-                        "context_compaction_target": "Meta do prompt compactado",
-                        "activity_history_turns": "Turnos de atividade armazenados",
-                        "reasoning_loop_detection": "Detectar ciclos de raciocínio",
-                        "reasoning_loop_repetitions": "Repetições exatas antes de parar",
-                        "context_compaction_intra_turn": "Ativar compactação de contexto durante o turno",
-                        "clear_embedding_history": "Limpar os arquivos armazenados deste agente ao salvar",
-                        "clear_intra_turn_embeddings": "Limpar contexto temporário durante o turno ao salvar",
-                        "context_compaction_recent_turns": "Turnos recentes a preservar",
-                        "context_compaction_prompt": "Prompt de compactação",
-                        "context_keyword_recall_max_tokens": "Tamanho da página de recuperação literal (tokens estimados)",
-                        "embedding_chunk_size": "Tamanho máximo do bloco de embedding (tokens estimados)",
-                        "embedding_history_retention": "Retenção de conversas arquivadas",
-                        "context_recall_max_tokens": "Contexto recuperado ativo máximo (tokens estimados)",
-                        "context_recall_max_results": "Máximo de resultados de context_recall",
-                        "context_recall_close_match_tolerance": "Tolerância de memórias semelhantes",
-                        "context_recall_rerank": "Ativar reordenação da recuperação",
-                        "context_recall_rerank_min_score": "Pontuação mínima de relevância do reordenador",
-                        "context_recall_rerank_max_candidate_tokens": "Tamanho máximo do candidato do reordenador (tokens estimados)",
-                        "context_recall_snapshot_ttl_turns": "Duração do snapshot de recuperação (turnos)",
-                        "context_recall_snapshot_ttl_time": "Duração do snapshot de recuperação (tempo)"
+                    "sections": {
+                        "model_config": {
+                            "name": "Configurações do modelo e agente",
+                            "data": {
+                                "temperature": "Temperature",
+                                "top_p": "Top P",
+                                "reasoning_effort": "Reasoning effort",
+                                "service_tier": "Service tier",
+                                "shorten_tool_call_id": "Shorten tool call IDs",
+                                "tool_error_reporting": "Relatório de erros das ferramentas",
+                                "activity_history_turns": "Turnos de atividade armazenados",
+                                "reasoning_loop_detection": "Detectar ciclos de raciocínio",
+                                "reasoning_loop_repetitions": "Repetições exatas antes de parar"
+                            },
+                            "data_description": {
+                                "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                                "tool_error_reporting": "Escolha quantas informações de erro são retornadas ao agente quando uma chamada de ferramenta falha. Os detalhes completos são sempre registrados no Home Assistant.",
+                                "reasoning_loop_detection": "Encerra o turno quando o raciocínio se repete exatamente.",
+                                "reasoning_loop_repetitions": "Número de repetições exatas necessárias para encerrar o turno."
+                            }
+                        },
+                        "rolling_summary": {
+                            "name": "Resumo contínuo",
+                            "data": {
+                                "context_compaction_target": "Meta do prompt compactado",
+                                "context_compaction_recent_turns": "Turnos recentes a preservar",
+                                "context_compaction_prompt": "Prompt de compactação"
+                            },
+                            "data_description": {
+                                "context_compaction_target": "Tamanho desejado em tokens para o resumo e o histórico anterior mantido. A solicitação completa (turno atual e conteúdo compactado) deve respeitar o limite de contexto.",
+                                "context_compaction_recent_turns": "Número de turnos recentes completos da conversa a preservar sem alterações após a compactação. As chamadas de ferramentas e os resultados permanecem juntos.",
+                                "context_compaction_prompt": "Instruções usadas para resumir o histórico anterior da conversa. A transcrição e o limite de tokens são fornecidos separadamente."
+                            }
+                        },
+                        "embeddings": {
+                            "name": "Embeddings",
+                            "data": {
+                                "embedding_chunk_size": "Tamanho máximo do bloco de embedding (tokens estimados)",
+                                "context_recall_max_tokens": "Contexto recuperado ativo máximo (tokens estimados)",
+                                "context_recall_max_results": "Máximo de resultados de context_recall",
+                                "context_recall_close_match_tolerance": "Tolerância de memórias semelhantes"
+                            },
+                            "data_description": {
+                                "embedding_chunk_size": "Número máximo estimado de tokens enviados em uma entrada de embedding para este agente.",
+                                "context_recall_max_tokens": "Número total máximo estimado de tokens de contexto derivado de embeddings mantidos em qualquer solicitação ao modelo, incluindo recuperação automática, resultados de context_recall e páginas de snapshot consultadas.",
+                                "context_recall_max_results": "Número máximo de memórias que o modelo pode solicitar ao context_recall. O modelo pode solicitar menos. O padrão é 20.",
+                                "context_recall_close_match_tolerance": "Informa memórias excluídas cuja pontuação esteja dentro deste valor do resultado selecionado com menor pontuação. Deixe vazio para desativar. Insira um número maior que 0 para ativar. Os intervalos dependem do modelo de embeddings ou reranker ativo."
+                            }
+                        },
+                        "reranking": {
+                            "name": "Reordenação",
+                            "data": {
+                                "context_recall_rerank": "Ativar reordenação da recuperação",
+                                "context_recall_rerank_min_score": "Pontuação mínima de relevância do reordenador",
+                                "context_recall_rerank_max_candidate_tokens": "Tamanho máximo do candidato do reordenador (tokens estimados)"
+                            },
+                            "data_description": {
+                                "context_recall_rerank": "Reordena os candidatos selecionados por embeddings antes de retorná-los ou inseri-los automaticamente.",
+                                "context_recall_rerank_min_score": "Descarta resultados abaixo desta pontuação. Deixe vazio para aceitar todos. O intervalo depende do modelo de reordenação.",
+                                "context_recall_rerank_max_candidate_tokens": "Máximo estimado de tokens de cada bloco de embedding correspondente enviado ao reordenador. Deixe vazio para enviar o bloco completo."
+                            }
+                        },
+                        "literal_search": {
+                            "name": "Busca literal",
+                            "data": {
+                                "context_keyword_recall_max_tokens": "Tamanho da página de recuperação literal (tokens estimados)"
+                            },
+                            "data_description": {
+                                "context_keyword_recall_max_tokens": "Número máximo de tokens estimados retornados em cada página de pesquisa literal. As mensagens correspondentes muito grandes são divididas em fragmentos literais ordenados."
+                            }
+                        },
+                        "shared_context": {
+                            "name": "Contexto e recuperação compartilhados",
+                            "data": {
+                                "context_compaction_intra_turn": "Ativar compactação de contexto durante o turno",
+                                "embedding_history_retention": "Retenção de conversas arquivadas",
+                                "context_recall_snapshot_ttl_turns": "Duração do snapshot de recuperação (turnos)",
+                                "context_recall_snapshot_ttl_time": "Duração do snapshot de recuperação (tempo)",
+                                "clear_embedding_history": "Limpar os arquivos armazenados deste agente ao salvar",
+                                "clear_intra_turn_embeddings": "Limpar contexto temporário durante o turno ao salvar"
+                            },
+                            "data_description": {
+                                "context_compaction_intra_turn": "Permite que a estratégia de contexto selecionada reduza trocas concluídas de chamadas de ferramentas durante um turno ativo quando a solicitação excederia o limite de contexto.",
+                                "embedding_history_retention": "Retenção compartilhada pela recuperação semântica por embeddings e pela pesquisa literal de texto. Insira um número inteiro positivo seguido de m, h ou d.",
+                                "context_recall_snapshot_ttl_turns": "Número de turnos seguintes do usuário durante os quais um snapshot de recuperação truncado permanece disponível. Deixe em branco para desativar a expiração baseada em turnos. Consultar o snapshot com sucesso redefine sua duração.",
+                                "context_recall_snapshot_ttl_time": "Tempo máximo em que um snapshot de recuperação permanece disponível. Insira um número inteiro positivo seguido de m para minutos, h para horas ou d para dias. Sem sufixo, são usados dias. Consultar o snapshot com sucesso redefine essa duração.",
+                                "clear_embedding_history": "Esta ação não é salva e remove os arquivos persistentes deste agente.",
+                                "clear_intra_turn_embeddings": "Esta ação nunca é salva como configuração. Quando selecionada, todo o contexto temporário arquivado durante o turno deste agente é removido ao salvar a configuração."
+                            }
+                        },
+                        "tool_pagination": {
+                            "name": "Paginação de resultados de ferramentas",
+                            "data": {
+                                "tool_result_pagination": "Paginar resultados grandes das ferramentas",
+                                "tool_result_page_tokens": "Tamanho da página de resultados (tokens estimados)",
+                                "tool_result_ttl_turns": "Validade dos snapshots de ferramentas (turnos)",
+                                "tool_result_ttl_time": "Validade dos snapshots de ferramentas (tempo)"
+                            },
+                            "data_description": {
+                                "tool_result_pagination": "Guardar resultados grandes das ferramentas na memória e permitir ao agente consultar o resultado em páginas menores.",
+                                "tool_result_page_tokens": "Máximo estimado de tokens por página, incluindo metadados. As páginas podem ser menores para caber no contexto disponível.",
+                                "tool_result_ttl_turns": "Número positivo de turnos seguintes do usuário. Deixe vazio para desativar a expiração por turnos. A consulta dos resultados das ferramentas renova a validade.",
+                                "tool_result_ttl_time": "Duração positiva: m para minutos, h para horas, d para dias; sem sufixo são dias. A consulta dos resultados das ferramentas renova a validade."
+                            }
+                        }
                     },
-                    "data_description": {
-                        "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
-                        "reasoning_loop_detection": "Encerra o turno quando o raciocínio se repete exatamente.",
-                        "reasoning_loop_repetitions": "Número de repetições exatas necessárias para encerrar o turno.",
-                        "tool_error_reporting": "Escolha quantas informações de erro são retornadas ao agente quando uma chamada de ferramenta falha. Os detalhes completos são sempre registrados no Home Assistant.",
-                        "tool_result_pagination": "Guardar resultados grandes das ferramentas na memória e permitir ao agente consultar o resultado em páginas menores.",
-                        "tool_result_page_tokens": "Máximo estimado de tokens por página, incluindo metadados. As páginas podem ser menores para caber no contexto disponível.",
-                        "tool_result_ttl_turns": "Número positivo de turnos seguintes do usuário. Deixe vazio para desativar a expiração por turnos. A consulta dos resultados das ferramentas renova a validade.",
-                        "tool_result_ttl_time": "Duração positiva: m para minutos, h para horas, d para dias; sem sufixo são dias. A consulta dos resultados das ferramentas renova a validade.",
-                        "context_compaction_target": "Tamanho desejado em tokens para o resumo e o histórico anterior mantido. A solicitação completa (turno atual e conteúdo compactado) deve respeitar o limite de contexto.",
-                        "context_compaction_intra_turn": "Permite que a estratégia de contexto selecionada reduza trocas concluídas de chamadas de ferramentas durante um turno ativo quando a solicitação excederia o limite de contexto.",
-                        "clear_embedding_history": "Esta ação não é salva e remove os arquivos persistentes deste agente.",
-                        "clear_intra_turn_embeddings": "Esta ação nunca é salva como configuração. Quando selecionada, todo o contexto temporário arquivado durante o turno deste agente é removido ao salvar a configuração.",
-                        "context_compaction_recent_turns": "Número de turnos recentes completos da conversa a preservar sem alterações após a compactação. As chamadas de ferramentas e os resultados permanecem juntos.",
-                        "context_compaction_prompt": "Instruções usadas para resumir o histórico anterior da conversa. A transcrição e o limite de tokens são fornecidos separadamente.",
-                        "context_keyword_recall_max_tokens": "Número máximo de tokens estimados retornados em cada página de pesquisa literal. As mensagens correspondentes muito grandes são divididas em fragmentos literais ordenados.",
-                        "embedding_chunk_size": "Número máximo estimado de tokens enviados em uma entrada de embedding para este agente.",
-                        "embedding_history_retention": "Retenção compartilhada pela recuperação semântica por embeddings e pela pesquisa literal de texto. Insira um número inteiro positivo seguido de m, h ou d.",
-                        "context_recall_max_tokens": "Número total máximo estimado de tokens de contexto derivado de embeddings mantidos em qualquer solicitação ao modelo, incluindo recuperação automática, resultados de context_recall e páginas de snapshot consultadas.",
-                        "context_recall_max_results": "Número máximo de memórias que o modelo pode solicitar ao context_recall. O modelo pode solicitar menos. O padrão é 20.",
-                        "context_recall_close_match_tolerance": "Informa memórias excluídas cuja pontuação esteja dentro deste valor do resultado selecionado com menor pontuação. Deixe vazio para desativar. Insira um número maior que 0 para ativar. Os intervalos dependem do modelo de embeddings ou reranker ativo.",
-                        "context_recall_rerank": "Reordena os candidatos selecionados por embeddings antes de retorná-los ou inseri-los automaticamente.",
-                        "context_recall_rerank_min_score": "Descarta resultados abaixo desta pontuação. Deixe vazio para aceitar todos. O intervalo depende do modelo de reordenação.",
-                        "context_recall_rerank_max_candidate_tokens": "Máximo estimado de tokens de cada bloco de embedding correspondente enviado ao reordenador. Deixe vazio para enviar o bloco completo.",
-                        "context_recall_snapshot_ttl_turns": "Número de turnos seguintes do usuário durante os quais um snapshot de recuperação truncado permanece disponível. Deixe em branco para desativar a expiração baseada em turnos. Consultar o snapshot com sucesso redefine sua duração.",
-                        "context_recall_snapshot_ttl_time": "Tempo máximo em que um snapshot de recuperação permanece disponível. Insira um número inteiro positivo seguido de m para minutos, h para horas ou d para dias. Sem sufixo, são usados dias. Consultar o snapshot com sucesso redefine essa duração."
+                    "data": {
+                        "back_to_agent_settings": "Voltar"
                     }
                 }
             }

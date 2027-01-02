@@ -9,6 +9,8 @@ follow-up (see issue #7) rather than attempted here with a mocked hass that
 doesn't behave like the real flow manager.
 """
 
+import json
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -37,6 +39,7 @@ from custom_components.extended_openai_conversation.config_flow import (
 )
 from custom_components.extended_openai_conversation.const import (
     CONF_API_PROVIDER,
+    CONF_BACK_TO_AGENT_SETTINGS,
     CONF_BASE_URL,
     CONF_CANCEL_ACTIVE_CONVERSATION,
     CONF_CHAT_MODEL,
@@ -148,7 +151,7 @@ from custom_components.extended_openai_conversation.mcp_client.mcp_const import 
 from custom_components.extended_openai_conversation.runtime import OpenAIServiceRuntime
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_API_KEY, CONF_NAME, CONF_TOKEN
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, section
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.config_entry_oauth2_flow import AbstractOAuth2Implementation
 from homeassistant.helpers.selector import (
@@ -161,6 +164,402 @@ from homeassistant.helpers.selector import (
 def _schema_keys(schema: dict) -> set[str]:
     """Extract the plain string keys from a dict of voluptuous Marker -> Selector."""
     return {getattr(key, "schema", key) for key in schema}
+
+
+def _advanced_flat_schema(schema: vol.Schema) -> dict:
+    """Expose fields inside sections to the existing selector tests."""
+    return {
+        key: validator
+        for group in schema.schema.values()
+        if isinstance(group, section)
+        for key, validator in group.schema.schema.items()
+    }
+
+
+def _advanced_errors(handler: Any) -> dict[str, str]:
+    """Verify the visible page error and return the individual field errors."""
+    errors = dict(handler.async_show_form.call_args.kwargs["errors"])
+    base = errors.pop("base")
+    assert base == next(iter(errors.values()))
+    return errors
+
+
+def test_advanced_section_translations_exist_for_both_agents():
+    """Every catalogue supplies names and labels for the advanced sections."""
+    root = (
+        Path(__file__).parents[1] / "custom_components" / "extended_openai_conversation"
+    )
+    for path in [root / "strings.json", *(root / "translations").glob("*.json")]:
+        translations = json.loads(path.read_text(encoding="utf-8"))
+        for agent in ("conversation", "ai_task_data"):
+            advanced = translations["config_subentries"][agent]["step"]["advanced"]
+            assert advanced["data"][CONF_BACK_TO_AGENT_SETTINGS], path
+            sections = advanced["sections"]
+            assert set(sections) == {
+                "model_config",
+                "rolling_summary",
+                "embeddings",
+                "reranking",
+                "literal_search",
+                "shared_context",
+                "tool_pagination",
+            }, path
+            assert all(
+                section["name"] and section["data"] for section in sections.values()
+            ), path
+            assert CONF_CONTEXT_THRESHOLD not in sections["model_config"]["data"], path
+
+
+def test_main_section_translations_exist_for_both_agents():
+    """Each catalogue provides the main-page sections used by each agent."""
+    root = (
+        Path(__file__).parents[1] / "custom_components" / "extended_openai_conversation"
+    )
+    for path in [root / "strings.json", *(root / "translations").glob("*.json")]:
+        translations = json.loads(path.read_text(encoding="utf-8"))
+        for agent, expected in (
+            (
+                "conversation",
+                {"model_config", "system_prompt", "custom_functions", "mcp_settings"},
+            ),
+            ("ai_task_data", {"model_config", "mcp_settings"}),
+        ):
+            sections = translations["config_subentries"][agent]["step"]["init"][
+                "sections"
+            ]
+            assert set(sections) == expected, path
+            assert sections["model_config"]["data"][CONF_CHAT_MODEL], path
+            assert sections["model_config"]["data"][CONF_CONTEXT_THRESHOLD], path
+            assert all(
+                group["name"] and group["data"] for group in sections.values()
+            ), path
+
+
+@pytest.mark.parametrize(
+    "handler_type",
+    [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
+)
+async def test_main_page_sections_and_suggested_values(hass, handler_type):
+    """Main sections retain saved values and have the intended expansion state."""
+    handler = handler_type()
+    handler.hass = hass
+    handler.context = {"source": "reconfigure"}
+    handler.options = {
+        CONF_MCP_SERVERS: ["vault"],
+        CONF_PROMPT: "Saved prompt",
+        CONF_CONTEXT_THRESHOLD: 80000,
+    }
+    handler._available_skills = []
+    handler._get_entry = MagicMock(
+        return_value=MagicMock(state=ConfigEntryState.LOADED, data={})
+    )
+    handler.async_show_form = MagicMock(return_value={"type": "form"})
+
+    await handler.async_step_init()
+
+    schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    assert CONF_CONTEXT_THRESHOLD not in _schema_keys(schema)
+    groups = {
+        key.schema: value
+        for key, value in schema.items()
+        if hasattr(value, "options") and hasattr(value, "schema")
+    }
+    assert groups["model_config"].options["collapsed"] is True
+    model_fields = groups["model_config"].schema.schema
+    assert [key.schema for key in model_fields] == [
+        CONF_CHAT_MODEL,
+        CONF_MAX_TOKENS,
+        CONF_CONTEXT_THRESHOLD,
+        "max_function_calls_per_conversation",
+        "tool_call_limit_grace",
+    ]
+    threshold = next(
+        key for key in model_fields if key.schema == CONF_CONTEXT_THRESHOLD
+    )
+    assert threshold.description["suggested_value"] == 80000
+    assert groups["mcp_settings"].options["collapsed"] is True
+    mcp_fields = groups["mcp_settings"].schema.schema
+    servers = next(key for key in mcp_fields if key.schema == CONF_MCP_SERVERS)
+    assert servers.description["suggested_value"] == ["vault"]
+    if handler_type is ExtendedOpenAISubentryFlowHandler:
+        assert groups["system_prompt"].options["collapsed"] is False
+        assert groups["custom_functions"].options["collapsed"] is True
+        prompt_fields = groups["system_prompt"].schema.schema
+        prompt = next(key for key in prompt_fields if key.schema == CONF_PROMPT)
+        assert prompt.description["suggested_value"] == "Saved prompt"
+    else:
+        assert "system_prompt" not in groups
+        assert "custom_functions" not in groups
+
+
+@pytest.mark.parametrize(
+    "handler_type",
+    [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
+)
+@pytest.mark.parametrize("new_agent", [False, True])
+async def test_main_page_sections_save_flat(hass, handler_type, new_agent):
+    """Section data is stored flat and unrelated existing values are retained."""
+    handler = handler_type()
+    handler.hass = hass
+    handler.context = {"source": "user" if new_agent else "reconfigure"}
+    handler.options = {CONF_CONTEXT_COMPACTION_TARGET: 12345}
+    handler._available_skills = []
+    handler._get_entry = MagicMock(
+        return_value=MagicMock(state=ConfigEntryState.LOADED, data={})
+    )
+    handler._get_reconfigure_subentry = MagicMock()
+    handler.async_update_and_abort = MagicMock(return_value={"type": "abort"})
+    handler.async_create_entry = MagicMock(return_value={"type": "create_entry"})
+    user_input = {
+        CONF_NAME: "Agent",
+        "advanced_options": False,
+        "mcp_settings": {CONF_MCP_SERVERS: ["vault"]},
+        "model_config": {CONF_CONTEXT_THRESHOLD: 80000},
+    }
+    if handler_type is ExtendedOpenAISubentryFlowHandler:
+        user_input["system_prompt"] = {CONF_PROMPT: "My prompt"}
+        user_input["custom_functions"] = {CONF_FUNCTION_TOOLS: "[]"}
+
+    await handler.async_step_init(user_input)
+
+    save = handler.async_create_entry if new_agent else handler.async_update_and_abort
+    saved = save.call_args.kwargs["data"]
+    assert saved[CONF_MCP_SERVERS] == ["vault"]
+    assert saved[CONF_CONTEXT_THRESHOLD] == 80000
+    assert "model_config" not in saved
+    assert "mcp_settings" not in saved
+    if not new_agent:
+        assert saved[CONF_CONTEXT_COMPACTION_TARGET] == 12345
+    if handler_type is ExtendedOpenAISubentryFlowHandler:
+        assert saved[CONF_PROMPT] == "My prompt"
+        assert saved[CONF_FUNCTION_TOOLS] == "[]"
+        assert "system_prompt" not in saved
+        assert "custom_functions" not in saved
+
+
+@pytest.mark.parametrize(
+    "handler_type",
+    [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
+)
+async def test_main_sections_are_flattened_before_advanced_page(hass, handler_type):
+    """The advanced step receives flat values from the preceding main page."""
+    handler = handler_type()
+    handler.hass = hass
+    handler.context = {"source": "reconfigure"}
+    handler.options = {}
+    handler._available_skills = []
+    handler._get_entry = MagicMock(
+        return_value=MagicMock(state=ConfigEntryState.LOADED, data={})
+    )
+    handler.async_step_advanced = AsyncMock(return_value={"type": "form"})
+
+    await handler.async_step_init(
+        {"advanced_options": True, "mcp_settings": {CONF_MCP_SERVERS: ["vault"]}}
+    )
+
+    assert handler._temp_data[CONF_MCP_SERVERS] == ["vault"]
+    assert "mcp_settings" not in handler._temp_data
+
+
+@pytest.mark.parametrize(
+    "handler_type",
+    [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
+)
+@pytest.mark.parametrize(
+    ("methods", "expected"),
+    [
+        ([], {"model_config", "tool_pagination"}),
+        (
+            [CONTEXT_PRESERVATION_METHOD_COMPACT],
+            {"model_config", "rolling_summary", "shared_context", "tool_pagination"},
+        ),
+        (
+            [CONTEXT_PRESERVATION_METHOD_EMBEDDINGS],
+            {"model_config", "embeddings", "shared_context", "tool_pagination"},
+        ),
+        (
+            [CONTEXT_PRESERVATION_METHOD_KEYWORD],
+            {"model_config", "literal_search", "shared_context", "tool_pagination"},
+        ),
+    ],
+)
+async def test_advanced_sections_follow_selected_methods(
+    hass, handler_type, methods, expected
+):
+    """Only relevant sections are shown, and each starts collapsed."""
+    handler = handler_type()
+    handler.hass = hass
+    handler.context = {"source": "reconfigure"}
+    handler.options = {}
+    handler._temp_data = {CONF_CONTEXT_TRUNCATE_STRATEGY: methods}
+    handler._get_entry = MagicMock(return_value=MagicMock(data={}))
+    handler.async_show_form = MagicMock(return_value={"type": "form"})
+
+    await handler.async_step_advanced()
+
+    sections = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    assert _schema_keys(sections) == expected | {CONF_BACK_TO_AGENT_SETTINGS}
+    model = next(
+        value for key, value in sections.items() if key.schema == "model_config"
+    )
+    assert CONF_CONTEXT_THRESHOLD not in _schema_keys(model.schema.schema)
+    assert all(
+        group.options["collapsed"]
+        for group in sections.values()
+        if isinstance(group, section)
+    )
+    back_key = next(
+        key for key in sections if key.schema == CONF_BACK_TO_AGENT_SETTINGS
+    )
+    assert isinstance(sections[back_key], BooleanSelector)
+    assert back_key.default() is False
+
+
+@pytest.mark.parametrize(
+    "handler_type",
+    [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
+)
+async def test_reconfigure_preserves_advanced_options_when_skipped(hass, handler_type):
+    """Saving the main page does not delete previously saved advanced settings."""
+    handler = handler_type()
+    handler.hass = hass
+    handler.context = {"source": "reconfigure"}
+    handler.options = {CONF_CONTEXT_COMPACTION_TARGET: 12345}
+    handler._available_skills = []
+    handler._get_entry = MagicMock(
+        return_value=MagicMock(state=ConfigEntryState.LOADED)
+    )
+    handler._get_reconfigure_subentry = MagicMock()
+    handler.async_update_and_abort = MagicMock(return_value={"type": "abort"})
+
+    await handler.async_step_init(
+        {"advanced_options": False, CONF_CHAT_MODEL: "gpt-4o-mini"}
+    )
+
+    saved = handler.async_update_and_abort.call_args.kwargs["data"]
+    assert saved[CONF_CONTEXT_COMPACTION_TARGET] == 12345
+    assert saved[CONF_CHAT_MODEL] == "gpt-4o-mini"
+
+
+@pytest.mark.parametrize(
+    "handler_type",
+    [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
+)
+async def test_back_preserves_draft_and_defers_memory_cleanup(hass, handler_type):
+    """Going back keeps both pages' changes without saving or clearing memory."""
+    handler = handler_type()
+    handler.hass = hass
+    handler.context = {"source": "reconfigure"}
+    handler.options = {}
+    handler._available_skills = []
+    handler._temp_data = {
+        CONF_CHAT_MODEL: "draft-model",
+        CONF_CONTEXT_TRUNCATE_STRATEGY: [CONTEXT_PRESERVATION_METHOD_EMBEDDINGS],
+        "advanced_options": True,
+    }
+    memory_store = MagicMock()
+    memory_store.async_clear_persistent = AsyncMock()
+    memory_store.async_clear_temporary = AsyncMock()
+    entry = MagicMock(state=ConfigEntryState.LOADED, data={CONF_EMBEDDINGS: {}})
+    entry.runtime_data = OpenAIServiceRuntime(
+        client=MagicMock(), embedding_memory=memory_store
+    )
+    handler._get_entry = MagicMock(return_value=entry)
+    handler._get_reconfigure_subentry = MagicMock(
+        return_value=SimpleNamespace(subentry_id="agent-1")
+    )
+    handler.async_show_form = MagicMock(return_value={"type": "form"})
+    handler.async_update_and_abort = MagicMock(return_value={"type": "abort"})
+
+    await handler.async_step_advanced(
+        {
+            CONF_BACK_TO_AGENT_SETTINGS: True,
+            "model_config": {CONF_TOOL_ERROR_REPORTING: "detailed"},
+            "shared_context": {CONF_CLEAR_EMBEDDING_HISTORY: True},
+        }
+    )
+
+    assert handler.async_show_form.call_args.kwargs["step_id"] == "init"
+    handler.async_update_and_abort.assert_not_called()
+    memory_store.async_clear_persistent.assert_not_awaited()
+    assert handler._temp_data[CONF_CHAT_MODEL] == "draft-model"
+    assert handler._advanced_draft[CONF_TOOL_ERROR_REPORTING] == "detailed"
+
+    await handler.async_step_init(
+        {
+            CONF_CHAT_MODEL: "draft-model",
+            CONF_CONTEXT_TRUNCATE_STRATEGY: [CONTEXT_PRESERVATION_METHOD_EMBEDDINGS],
+            "advanced_options": False,
+        }
+    )
+
+    saved = handler.async_update_and_abort.call_args.kwargs["data"]
+    assert saved[CONF_TOOL_ERROR_REPORTING] == "detailed"
+    assert CONF_BACK_TO_AGENT_SETTINGS not in saved
+    assert CONF_CLEAR_EMBEDDING_HISTORY not in saved
+    memory_store.async_clear_persistent.assert_awaited_once_with("agent-1")
+
+
+@pytest.mark.parametrize(
+    "handler_type",
+    [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
+)
+async def test_advanced_sections_save_flat_and_preserve_hidden_options(
+    hass, handler_type
+):
+    """Section values are flattened and missing sections leave stored values intact."""
+    handler = handler_type()
+    handler.hass = hass
+    handler.context = {"source": "reconfigure"}
+    handler.options = {CONF_CONTEXT_COMPACTION_TARGET: 12345}
+    handler._temp_data = {CONF_CONTEXT_TRUNCATE_STRATEGY: []}
+    handler._get_entry = MagicMock(return_value=MagicMock(data={}))
+    handler._get_reconfigure_subentry = MagicMock()
+    handler.async_update_and_abort = MagicMock(return_value={"type": "abort"})
+
+    await handler.async_step_advanced(
+        {"model_config": {CONF_TOOL_ERROR_REPORTING: "simple"}}
+    )
+
+    saved = handler.async_update_and_abort.call_args.kwargs["data"]
+    assert saved[CONF_TOOL_ERROR_REPORTING] == "simple"
+    assert saved[CONF_CONTEXT_COMPACTION_TARGET] == 12345
+    assert "model_config" not in saved
+
+
+@pytest.mark.parametrize(
+    "handler_type",
+    [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
+)
+async def test_advanced_section_validation_keeps_clear_request(hass, handler_type):
+    """A validation error shows a page error and retains unsaved cleanup choices."""
+    handler = handler_type()
+    handler.hass = hass
+    handler.context = {"source": "reconfigure"}
+    handler.options = {}
+    handler._temp_data = {
+        CONF_CONTEXT_TRUNCATE_STRATEGY: [CONTEXT_PRESERVATION_METHOD_EMBEDDINGS]
+    }
+    handler._get_entry = MagicMock(return_value=MagicMock(data={CONF_EMBEDDINGS: {}}))
+    handler.async_show_form = MagicMock(return_value={"type": "form"})
+
+    await handler.async_step_advanced(
+        {
+            "shared_context": {
+                CONF_CLEAR_EMBEDDING_HISTORY: True,
+                CONF_EMBEDDING_HISTORY_RETENTION: "invalid",
+            }
+        }
+    )
+
+    assert _advanced_errors(handler)[CONF_EMBEDDING_HISTORY_RETENTION] == (
+        "invalid_embedding_history_retention"
+    )
+    fields = _advanced_flat_schema(
+        handler.async_show_form.call_args.kwargs["data_schema"]
+    )
+    clear = next(key for key in fields if key.schema == CONF_CLEAR_EMBEDDING_HISTORY)
+    assert clear.description["suggested_value"] is True
 
 
 def _config_flow(hass) -> ExtendedOpenAIConversationConfigFlow:
@@ -2483,6 +2882,13 @@ async def test_ai_task_schema_includes_mcp_servers(hass):
     await handler.async_step_init()
 
     schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    mcp_section = next(
+        value for key, value in schema.items() if key.schema == "mcp_settings"
+    )
+    model_section = next(
+        value for key, value in schema.items() if key.schema == "model_config"
+    )
+    schema = {**schema, **mcp_section.schema.schema, **model_section.schema.schema}
     servers_key = next(
         key for key in schema if getattr(key, "schema", key) == CONF_MCP_SERVERS
     )
@@ -2596,7 +3002,9 @@ async def test_agent_advanced_schema_compaction_options(hass, handler_type, meth
 
     await handler.async_step_advanced()
 
-    schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    schema = _advanced_flat_schema(
+        handler.async_show_form.call_args.kwargs["data_schema"]
+    )
     if not methods:
         assert CONF_CONTEXT_COMPACTION_INTRA_TURN not in _schema_keys(schema)
         assert CONF_CONTEXT_COMPACTION_TARGET not in _schema_keys(schema)
@@ -2658,7 +3066,9 @@ async def test_agent_advanced_schema_tool_error_reporting(hass, handler_type):
 
     await handler.async_step_advanced()
 
-    schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    schema = _advanced_flat_schema(
+        handler.async_show_form.call_args.kwargs["data_schema"]
+    )
     reporting_key = next(
         key
         for key in schema
@@ -2684,7 +3094,9 @@ async def test_conversation_advanced_schema_cancel_active_conversation(hass):
 
     await handler.async_step_advanced()
 
-    schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    schema = _advanced_flat_schema(
+        handler.async_show_form.call_args.kwargs["data_schema"]
+    )
     cancellation_key = next(
         key
         for key in schema
@@ -2707,7 +3119,9 @@ async def test_ai_task_advanced_schema_omits_conversation_cancellation(hass):
 
     await handler.async_step_advanced()
 
-    schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    schema = _advanced_flat_schema(
+        handler.async_show_form.call_args.kwargs["data_schema"]
+    )
     assert not any(
         getattr(key, "schema", key) == CONF_CANCEL_ACTIVE_CONVERSATION for key in schema
     )
@@ -2731,7 +3145,9 @@ async def test_agent_reasoning_loop_options_are_disabled_by_default(hass, handle
 
     await handler.async_step_advanced()
 
-    schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    schema = _advanced_flat_schema(
+        handler.async_show_form.call_args.kwargs["data_schema"]
+    )
     keys = {getattr(key, "schema", key): key for key in schema}
     assert keys["reasoning_loop_detection"].default() is False
     threshold = keys["reasoning_loop_repetitions"]
@@ -2765,7 +3181,9 @@ async def test_agent_advanced_schema_retrieval_retention(hass, handler_type):
 
     await handler.async_step_advanced()
 
-    schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    schema = _advanced_flat_schema(
+        handler.async_show_form.call_args.kwargs["data_schema"]
+    )
     retention_key = next(
         key
         for key in schema
@@ -2867,7 +3285,9 @@ async def test_agent_advanced_schema_keyword_recall(hass, handler_type):
 
     await handler.async_step_advanced()
 
-    schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    schema = _advanced_flat_schema(
+        handler.async_show_form.call_args.kwargs["data_schema"]
+    )
     keys = _schema_keys(schema)
     assert CONF_EMBEDDING_HISTORY_RETENTION in keys
     assert CONF_CONTEXT_RECALL_SNAPSHOT_TTL_TURNS in keys
@@ -2909,7 +3329,9 @@ async def test_new_agent_does_not_offer_temporary_embedding_cleanup(hass, handle
 
     await handler.async_step_advanced()
 
-    schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    schema = _advanced_flat_schema(
+        handler.async_show_form.call_args.kwargs["data_schema"]
+    )
     assert CONF_CLEAR_INTRA_TURN_EMBEDDINGS not in _schema_keys(schema)
 
 
@@ -2936,7 +3358,9 @@ async def test_existing_agent_can_clear_temporary_embeddings_after_switching_str
 
     await handler.async_step_advanced()
 
-    schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    schema = _advanced_flat_schema(
+        handler.async_show_form.call_args.kwargs["data_schema"]
+    )
     assert CONF_CLEAR_EMBEDDING_HISTORY in _schema_keys(schema)
     assert CONF_CLEAR_INTRA_TURN_EMBEDDINGS in _schema_keys(schema)
 
@@ -3007,9 +3431,11 @@ async def test_agent_memory_cleanup_is_transient(hass, handler_type):
 
     result = await handler.async_step_advanced(
         {
-            CONF_CLEAR_EMBEDDING_HISTORY: True,
-            CONF_CLEAR_INTRA_TURN_EMBEDDINGS: True,
-            CONF_EMBEDDING_HISTORY_RETENTION: "30d",
+            "shared_context": {
+                CONF_CLEAR_EMBEDDING_HISTORY: True,
+                CONF_CLEAR_INTRA_TURN_EMBEDDINGS: True,
+                CONF_EMBEDDING_HISTORY_RETENTION: "30d",
+            },
         }
     )
 
@@ -3049,7 +3475,9 @@ async def test_agent_advanced_schema_exposes_configured_reranker(hass, handler_t
 
     await handler.async_step_advanced()
 
-    schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    schema = _advanced_flat_schema(
+        handler.async_show_form.call_args.kwargs["data_schema"]
+    )
     rerank_key = next(
         key
         for key in schema
@@ -3112,13 +3540,46 @@ async def test_agent_advanced_schema_combined_retrieval_and_compaction(
 
     await handler.async_step_advanced()
 
-    keys = _schema_keys(handler.async_show_form.call_args.kwargs["data_schema"].schema)
+    keys = _schema_keys(
+        _advanced_flat_schema(handler.async_show_form.call_args.kwargs["data_schema"])
+    )
     assert CONF_EMBEDDING_HISTORY_RETENTION in keys
     assert CONF_CONTEXT_RECALL_SNAPSHOT_TTL_TURNS in keys
     assert CONF_CONTEXT_COMPACTION_INTRA_TURN in keys
     assert CONF_CONTEXT_COMPACTION_TARGET in keys
     assert CONF_CONTEXT_COMPACTION_RECENT_TURNS in keys
     assert CONF_CONTEXT_COMPACTION_PROMPT in keys
+
+
+@pytest.mark.parametrize(
+    "handler_type",
+    [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
+)
+async def test_compaction_validation_uses_new_main_threshold(hass, handler_type):
+    """Validate against the submitted threshold rather than the stored value."""
+    handler = handler_type()
+    handler.hass = hass
+    handler.context = {"source": "reconfigure"}
+    handler.options = {CONF_CONTEXT_THRESHOLD: 1000}
+    handler._temp_data = {
+        CONF_CONTEXT_THRESHOLD: 30000,
+        CONF_CONTEXT_TRUNCATE_STRATEGY: [CONTEXT_PRESERVATION_METHOD_COMPACT],
+        CONF_MAX_TOKENS: 500,
+    }
+    handler._get_entry = MagicMock(return_value=MagicMock(data={}))
+    handler._get_reconfigure_subentry = MagicMock()
+    handler.async_update_and_abort = MagicMock(return_value={"type": "abort"})
+
+    result = await handler.async_step_advanced(
+        {
+            "rolling_summary": {CONF_CONTEXT_COMPACTION_TARGET: 20000},
+        }
+    )
+
+    assert result == {"type": "abort"}
+    saved = handler.async_update_and_abort.call_args.kwargs["data"]
+    assert saved[CONF_CONTEXT_THRESHOLD] == 30000
+    assert saved[CONF_CONTEXT_COMPACTION_TARGET] == 20000
 
 
 @pytest.mark.parametrize(
@@ -3147,7 +3608,7 @@ async def test_agent_advanced_rejects_compaction_target_outside_request_budget(
     result = await handler.async_step_advanced({CONF_CONTEXT_COMPACTION_TARGET: 501})
 
     assert result == {"type": "form"}
-    assert handler.async_show_form.call_args.kwargs["errors"] == {
+    assert _advanced_errors(handler) == {
         CONF_CONTEXT_COMPACTION_TARGET: ("context_compaction_target_exceeds_budget")
     }
 
@@ -3178,7 +3639,7 @@ async def test_agent_advanced_rejects_malformed_compaction_target(
     result = await handler.async_step_advanced({CONF_CONTEXT_COMPACTION_TARGET: value})
 
     assert result == {"type": "form"}
-    assert handler.async_show_form.call_args.kwargs["errors"] == {
+    assert _advanced_errors(handler) == {
         CONF_CONTEXT_COMPACTION_TARGET: "invalid_context_compaction_target"
     }
 
@@ -3293,7 +3754,7 @@ async def test_agent_advanced_rejects_invalid_retrieval_retention(hass, handler_
     )
 
     assert result == {"type": "form"}
-    assert handler.async_show_form.call_args.kwargs["errors"] == {
+    assert _advanced_errors(handler) == {
         CONF_EMBEDDING_HISTORY_RETENTION: ("invalid_embedding_history_retention")
     }
 
@@ -3328,7 +3789,7 @@ async def test_agent_advanced_rejects_invalid_snapshot_time_ttl(
     )
 
     assert result == {"type": "form"}
-    assert handler.async_show_form.call_args.kwargs["errors"] == {
+    assert _advanced_errors(handler) == {
         CONF_CONTEXT_RECALL_SNAPSHOT_TTL_TIME: (
             "invalid_context_recall_snapshot_ttl_time"
         )
@@ -3397,7 +3858,7 @@ async def test_agent_advanced_rejects_invalid_snapshot_turn_ttl(
     )
 
     assert result == {"type": "form"}
-    assert handler.async_show_form.call_args.kwargs["errors"] == {
+    assert _advanced_errors(handler) == {
         CONF_CONTEXT_RECALL_SNAPSHOT_TTL_TURNS: ("invalid_context_recall_max_results")
     }
 
@@ -3433,7 +3894,7 @@ async def test_agent_advanced_rejects_invalid_embedding_chunk_size(
     )
 
     assert result == {"type": "form"}
-    assert handler.async_show_form.call_args.kwargs["errors"] == {
+    assert _advanced_errors(handler) == {
         CONF_EMBEDDING_CHUNK_SIZE: "invalid_embedding_chunk_size"
     }
 
@@ -3583,7 +4044,7 @@ async def test_agent_advanced_rejects_invalid_reranker_options(hass, handler_typ
     )
 
     assert result == {"type": "form"}
-    assert handler.async_show_form.call_args.kwargs["errors"] == {
+    assert _advanced_errors(handler) == {
         CONF_CONTEXT_RECALL_MAX_RESULTS: "invalid_context_recall_max_results",
         CONF_CONTEXT_RECALL_CLOSE_MATCH_TOLERANCE: (
             "invalid_context_recall_close_match_tolerance"
@@ -3630,7 +4091,7 @@ async def test_agent_advanced_rejects_invalid_keyword_page_size(hass, handler_ty
     )
 
     assert result == {"type": "form"}
-    assert handler.async_show_form.call_args.kwargs["errors"] == {
+    assert _advanced_errors(handler) == {
         CONF_CONTEXT_KEYWORD_RECALL_MAX_TOKENS: (
             "invalid_context_keyword_recall_max_tokens"
         )

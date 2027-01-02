@@ -434,6 +434,7 @@ CONF_PAYLOAD_TEMPLATE = "payload_template"
 
 # Advanced Options
 CONF_ADVANCED_OPTIONS = "advanced_options"
+CONF_BACK_TO_AGENT_SETTINGS = "back_to_agent_settings"
 DEFAULT_ADVANCED_OPTIONS = False
 CONF_CANCEL_ACTIVE_CONVERSATION = "cancel_active_conversation"
 DEFAULT_CANCEL_ACTIVE_CONVERSATION = False

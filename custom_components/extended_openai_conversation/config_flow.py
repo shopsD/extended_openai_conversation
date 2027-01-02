@@ -36,7 +36,7 @@ from homeassistant.const import (
     CONF_TOKEN,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import FlowResultType, UnknownFlow
+from homeassistant.data_entry_flow import FlowResultType, UnknownFlow, section
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
     HomeAssistantError,
@@ -73,6 +73,7 @@ from .const import (
     CONF_ADVANCED_OPTIONS,
     CONF_API_PROVIDER,
     CONF_API_VERSION,
+    CONF_BACK_TO_AGENT_SETTINGS,
     CONF_BASE_URL,
     CONF_CANCEL_ACTIVE_CONVERSATION,
     CONF_CHAT_MODEL,
@@ -514,6 +515,138 @@ def _advanced_form_values(
     return values
 
 
+_ADVANCED_SECTIONS: dict[str, frozenset[str]] = {
+    "rolling_summary": frozenset(
+        {
+            CONF_CONTEXT_COMPACTION_TARGET,
+            CONF_CONTEXT_COMPACTION_RECENT_TURNS,
+            CONF_CONTEXT_COMPACTION_PROMPT,
+        }
+    ),
+    "embeddings": frozenset(
+        {
+            CONF_EMBEDDING_CHUNK_SIZE,
+            CONF_CONTEXT_RECALL_MAX_TOKENS,
+            CONF_CONTEXT_RECALL_MAX_RESULTS,
+            CONF_CONTEXT_RECALL_CLOSE_MATCH_TOLERANCE,
+        }
+    ),
+    "reranking": frozenset(
+        {
+            CONF_CONTEXT_RECALL_RERANK,
+            CONF_CONTEXT_RECALL_RERANK_MIN_SCORE,
+            CONF_CONTEXT_RECALL_RERANK_MAX_CANDIDATE_TOKENS,
+        }
+    ),
+    "literal_search": frozenset({CONF_CONTEXT_KEYWORD_RECALL_MAX_TOKENS}),
+    "shared_context": frozenset(
+        {
+            CONF_CONTEXT_COMPACTION_INTRA_TURN,
+            CONF_EMBEDDING_HISTORY_RETENTION,
+            CONF_CONTEXT_RECALL_SNAPSHOT_TTL_TURNS,
+            CONF_CONTEXT_RECALL_SNAPSHOT_TTL_TIME,
+            CONF_CLEAR_EMBEDDING_HISTORY,
+            CONF_CLEAR_INTRA_TURN_EMBEDDINGS,
+        }
+    ),
+    "tool_pagination": frozenset(
+        {
+            CONF_TOOL_RESULT_PAGINATION,
+            CONF_TOOL_RESULT_PAGE_TOKENS,
+            CONF_TOOL_RESULT_TTL_TURNS,
+            CONF_TOOL_RESULT_TTL_TIME,
+        }
+    ),
+}
+
+
+def _section_advanced_schema(schema: vol.Schema) -> vol.Schema:
+    """Group prepared fields without changing the stored option names."""
+    groups: dict[str, dict[Any, Any]] = {"model_config": {}}
+    groups.update({name: {} for name in _ADVANCED_SECTIONS})
+    for marker, validator in schema.schema.items():
+        field = getattr(marker, "schema", marker)
+        group = next(
+            (name for name, fields in _ADVANCED_SECTIONS.items() if field in fields),
+            "model_config",
+        )
+        groups[group][marker] = validator
+    grouped_schema: dict[Any, Any] = {
+        vol.Required(name): section(vol.Schema(fields), {"collapsed": True})
+        for name, fields in groups.items()
+        if fields
+    }
+    grouped_schema[vol.Optional(CONF_BACK_TO_AGENT_SETTINGS, default=False)] = (
+        BooleanSelector()
+    )
+    return vol.Schema(grouped_schema)
+
+
+def _flatten_form_sections(
+    user_input: Mapping[str, Any], section_names: set[str]
+) -> dict[str, Any]:
+    """Convert section input back into the existing flat option format."""
+    result: dict[str, Any] = {}
+    for key, value in user_input.items():
+        if key in section_names and isinstance(value, Mapping):
+            result.update(value)
+        else:
+            result[key] = value
+    return result
+
+
+_MAIN_SECTIONS: dict[str, frozenset[str]] = {
+    "model_config": frozenset(
+        {
+            CONF_CHAT_MODEL,
+            CONF_MAX_TOKENS,
+            CONF_CONTEXT_THRESHOLD,
+            CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
+            CONF_TOOL_CALL_LIMIT_GRACE,
+        }
+    ),
+    "system_prompt": frozenset({CONF_PROMPT}),
+    "custom_functions": frozenset({CONF_FUNCTION_TOOLS}),
+    "mcp_settings": frozenset(
+        {
+            CONF_MCP_SERVERS,
+            CONF_MCP_AUTO_ADD_PERMANENT_TOOLS,
+            CONF_MCP_AUTO_ADD_DEFAULT_PROMPT,
+            CONF_MCP_PERMANENT_TOOLS_PLACEMENT,
+            CONF_MCP_DEFAULT_PROMPT_PLACEMENT,
+        }
+    ),
+}
+
+
+def _section_main_schema(schema: vol.Schema) -> vol.Schema:
+    """Group main-form fields while retaining their original order and defaults."""
+    fields = schema.schema
+    grouped: dict[str, dict[Any, Any]] = {name: {} for name in _MAIN_SECTIONS}
+    for marker, validator in fields.items():
+        field = getattr(marker, "schema", marker)
+        for group_name, names in _MAIN_SECTIONS.items():
+            if field in names:
+                grouped[group_name][marker] = validator
+                break
+
+    result: dict[Any, Any] = {}
+    added: set[str] = set()
+    for marker, validator in fields.items():
+        field = getattr(marker, "schema", marker)
+        name = next(
+            (key for key, names in _MAIN_SECTIONS.items() if field in names), None
+        )
+        if name is None:
+            result[marker] = validator
+        elif name not in added:
+            result[vol.Required(name)] = section(
+                vol.Schema(grouped[name]), {"collapsed": name != "system_prompt"}
+            )
+            added.add(name)
+    return vol.Schema(result)
+
+
 def _entry_has_reranker(entry: ConfigEntry) -> bool:
     """Return whether an AI endpoint has a configured reranker."""
     return isinstance(entry.data.get(CONF_RERANKER), Mapping)
@@ -921,7 +1054,12 @@ def _validate_context_compaction_target_input(
     if target <= 0:
         return {CONF_CONTEXT_COMPACTION_TARGET: "invalid_context_compaction_target"}
 
-    threshold = int(options.get(CONF_CONTEXT_THRESHOLD, DEFAULT_CONTEXT_THRESHOLD))
+    threshold = int(
+        user_input.get(
+            CONF_CONTEXT_THRESHOLD,
+            options.get(CONF_CONTEXT_THRESHOLD, DEFAULT_CONTEXT_THRESHOLD),
+        )
+    )
     max_tokens = int(options.get(CONF_MAX_TOKENS, DEFAULT_MAX_TOKENS))
     if target + max_tokens > threshold:
         return {
@@ -2454,6 +2592,7 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
 
     options: dict[str, Any]
     _temp_data: dict[str, Any] | None = None
+    _advanced_draft: dict[str, Any] | None = None
     _available_skills: list[dict[str, Any]] | None = None
     _agent_id: str | None = None
     _clear_embedding_history_requested = False
@@ -2471,6 +2610,8 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
         self._clear_intra_turn_embeddings_requested = False
         self._clear_embedding_history_requested = False
         self._agent_id = None
+        self._temp_data = None
+        self._advanced_draft = None
         self.options = dict(DEFAULT_OPTIONS)
         return await self.async_step_init()
 
@@ -2480,6 +2621,8 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
         """Handle reconfiguration of a subentry."""
         self._clear_intra_turn_embeddings_requested = False
         self._clear_embedding_history_requested = False
+        self._temp_data = None
+        self._advanced_draft = None
         subentry = self._get_reconfigure_subentry()
         self._agent_id = subentry.subentry_id
         self.options = dict(subentry.data)
@@ -2498,11 +2641,16 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
             self._available_skills = await self._async_get_skills()
 
         if user_input is not None:
+            user_input = _flatten_form_sections(user_input, set(_MAIN_SECTIONS))
             # Check if advanced options is enabled
             if user_input.get(CONF_ADVANCED_OPTIONS, False):
                 # Store data and move to advanced step
                 self._temp_data = user_input
                 return await self.async_step_advanced()
+
+            if self._advanced_draft is not None:
+                self._temp_data = user_input
+                return await self.async_step_advanced(self._advanced_draft)
 
             # No advanced options, save directly
             if self._is_new:
@@ -2516,11 +2664,12 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
             return self.async_update_and_abort(
                 self._get_entry(),
                 self._get_reconfigure_subentry(),
-                data=user_input,
+                data={**self.options, **user_input},
             )
 
+        form_options = {**self.options, **(self._temp_data or {})}
         schema = self.openai_config_option_schema(
-            self.options,
+            form_options,
             self._available_skills,
             _mcp_server_options(self.hass),
             _context_preservation_methods(self._get_entry()),
@@ -2534,19 +2683,21 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
 
         return self.async_show_form(
             step_id="init",
-            data_schema=self.add_suggested_values_to_schema(
-                vol.Schema(schema),
-                {
-                    **self.options,
-                    CONF_CONTEXT_TRUNCATE_STRATEGY: list(
-                        _selected_context_methods(
-                            self.options.get(
-                                CONF_CONTEXT_TRUNCATE_STRATEGY,
-                                DEFAULT_CONTEXT_PRESERVATION_METHODS,
+            data_schema=_section_main_schema(
+                self.add_suggested_values_to_schema(
+                    vol.Schema(schema),
+                    {
+                        **form_options,
+                        CONF_CONTEXT_TRUNCATE_STRATEGY: list(
+                            _selected_context_methods(
+                                form_options.get(
+                                    CONF_CONTEXT_TRUNCATE_STRATEGY,
+                                    DEFAULT_CONTEXT_PRESERVATION_METHODS,
+                                )
                             )
-                        )
-                    ),
-                },
+                        ),
+                    },
+                )
             ),
         )
 
@@ -2556,11 +2707,23 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
         """Handle advanced options step."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            submitted = _flatten_form_sections(
+                user_input, {"model_config", *_ADVANCED_SECTIONS}
+            )
+            if submitted.pop(CONF_BACK_TO_AGENT_SETTINGS, False):
+                self._advanced_draft = {**(self._advanced_draft or {}), **submitted}
+                return await self.async_step_init()
+            user_input = {
+                **self.options,
+                **(self._temp_data or {}),
+                **(self._advanced_draft or {}),
+                **submitted,
+            }
             self._clear_embedding_history_requested = bool(
-                user_input.pop(CONF_CLEAR_EMBEDDING_HISTORY, False)
+                user_input.get(CONF_CLEAR_EMBEDDING_HISTORY, False)
             )
             self._clear_intra_turn_embeddings_requested = bool(
-                user_input.pop(CONF_CLEAR_INTRA_TURN_EMBEDDINGS, False)
+                user_input.get(CONF_CLEAR_INTRA_TURN_EMBEDDINGS, False)
             )
             methods = (self._temp_data or {}).get(
                 CONF_CONTEXT_TRUNCATE_STRATEGY,
@@ -2603,7 +2766,9 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
 
             if not errors:
                 # Merge advanced options with temp data
-                final_data = {**(self._temp_data or {}), **user_input}
+                final_data = {**self.options, **(self._temp_data or {}), **user_input}
+                final_data.pop(CONF_CLEAR_EMBEDDING_HISTORY, None)
+                final_data.pop(CONF_CLEAR_INTRA_TURN_EMBEDDINGS, None)
 
                 if self._is_new:
                     title = final_data.get(CONF_NAME, DEFAULT_NAME)
@@ -2865,6 +3030,9 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
             if _entry_has_reranker(self._get_entry()):
                 _add_context_recall_reranker_schema(schema)
 
+        if errors:
+            errors.setdefault("base", next(iter(errors.values())))
+
         counts = await _async_embedding_memory_count_placeholders(
             self.hass,
             self._get_entry() if self._agent_id is not None else None,
@@ -2872,9 +3040,13 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
         )
         return self.async_show_form(
             step_id="advanced",
-            data_schema=self.add_suggested_values_to_schema(
-                vol.Schema(schema),
-                _advanced_form_values(self.options, user_input),
+            data_schema=_section_advanced_schema(
+                self.add_suggested_values_to_schema(
+                    vol.Schema(schema),
+                    _advanced_form_values(
+                        {**self.options, **(self._advanced_draft or {})}, user_input
+                    ),
+                )
             ),
             errors=errors,
             description_placeholders=counts,
@@ -2918,6 +3090,10 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
             vol.Optional(
                 CONF_MAX_TOKENS,
                 default=DEFAULT_MAX_TOKENS,
+            ): int,
+            vol.Optional(
+                CONF_CONTEXT_THRESHOLD,
+                default=DEFAULT_CONTEXT_THRESHOLD,
             ): int,
             vol.Optional(
                 CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
@@ -2969,10 +3145,6 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
                 default=DEFAULT_CONF_FUNCTION_TOOLS_STR,
             ): TemplateSelector(),
             vol.Optional(
-                CONF_CONTEXT_THRESHOLD,
-                default=DEFAULT_CONTEXT_THRESHOLD,
-            ): int,
-            vol.Optional(
                 CONF_CONTEXT_TRUNCATE_STRATEGY,
                 default=DEFAULT_CONTEXT_PRESERVATION_METHODS,
             ): SelectSelector(
@@ -3005,6 +3177,7 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
 
     options: dict[str, Any]
     _temp_data: dict[str, Any] | None = None
+    _advanced_draft: dict[str, Any] | None = None
     _agent_id: str | None = None
     _clear_embedding_history_requested = False
     _clear_intra_turn_embeddings_requested = False
@@ -3021,6 +3194,8 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
         self._clear_intra_turn_embeddings_requested = False
         self._clear_embedding_history_requested = False
         self._agent_id = None
+        self._temp_data = None
+        self._advanced_draft = None
         self.options = dict(DEFAULT_AI_TASK_OPTIONS)
         return await self.async_step_init()
 
@@ -3030,6 +3205,8 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
         """Handle reconfiguration of a subentry."""
         self._clear_intra_turn_embeddings_requested = False
         self._clear_embedding_history_requested = False
+        self._temp_data = None
+        self._advanced_draft = None
         subentry = self._get_reconfigure_subentry()
         self._agent_id = subentry.subentry_id
         self.options = dict(subentry.data)
@@ -3044,11 +3221,16 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
             return self.async_abort(reason="entry_not_loaded")
 
         if user_input is not None:
+            user_input = _flatten_form_sections(user_input, set(_MAIN_SECTIONS))
             # Check if advanced options is enabled
             if user_input.get(CONF_ADVANCED_OPTIONS, False):
                 # Store data and move to advanced step
                 self._temp_data = user_input
                 return await self.async_step_advanced()
+
+            if self._advanced_draft is not None:
+                self._temp_data = user_input
+                return await self.async_step_advanced(self._advanced_draft)
 
             # No advanced options, save directly
             if self._is_new:
@@ -3062,9 +3244,10 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
             return self.async_update_and_abort(
                 self._get_entry(),
                 self._get_reconfigure_subentry(),
-                data=user_input,
+                data={**self.options, **user_input},
             )
 
+        form_options = {**self.options, **(self._temp_data or {})}
         schema: dict = {}
 
         if self._is_new:
@@ -3081,21 +3264,25 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
                     default=DEFAULT_MAX_TOKENS,
                 ): int,
                 vol.Optional(
+                    CONF_CONTEXT_THRESHOLD,
+                    default=DEFAULT_CONTEXT_THRESHOLD,
+                ): int,
+                vol.Optional(
                     CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
-                    default=self.options.get(
+                    default=form_options.get(
                         CONF_MAX_FUNCTION_CALLS_PER_CONVERSATION,
                         DEFAULT_MAX_FUNCTION_CALLS_PER_CONVERSATION,
                     ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=0)),
                 vol.Optional(
                     CONF_TOOL_CALL_LIMIT_GRACE,
-                    default=self.options.get(
+                    default=form_options.get(
                         CONF_TOOL_CALL_LIMIT_GRACE, DEFAULT_TOOL_CALL_LIMIT_GRACE
                     ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=0)),
                 vol.Optional(
                     CONF_MCP_SERVERS,
-                    default=self.options.get(CONF_MCP_SERVERS, []),
+                    default=form_options.get(CONF_MCP_SERVERS, []),
                 ): SelectSelector(
                     SelectSelectorConfig(
                         options=_mcp_server_options(self.hass),
@@ -3105,7 +3292,7 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
                 ),
                 vol.Optional(
                     CONF_MCP_PERMANENT_TOOLS_PLACEMENT,
-                    default=self.options.get(
+                    default=form_options.get(
                         CONF_MCP_PERMANENT_TOOLS_PLACEMENT,
                         DEFAULT_MCP_PERMANENT_TOOLS_PLACEMENT,
                     ),
@@ -3118,7 +3305,7 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
                 ),
                 vol.Optional(
                     CONF_MCP_DEFAULT_PROMPT_PLACEMENT,
-                    default=self.options.get(
+                    default=form_options.get(
                         CONF_MCP_DEFAULT_PROMPT_PLACEMENT,
                         DEFAULT_MCP_DEFAULT_PROMPT_PLACEMENT,
                     ),
@@ -3130,14 +3317,8 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
                     )
                 ),
                 vol.Optional(
-                    CONF_CONTEXT_THRESHOLD,
-                    default=self.options.get(
-                        CONF_CONTEXT_THRESHOLD, DEFAULT_CONTEXT_THRESHOLD
-                    ),
-                ): int,
-                vol.Optional(
                     CONF_CONTEXT_TRUNCATE_STRATEGY,
-                    default=self.options.get(
+                    default=form_options.get(
                         CONF_CONTEXT_TRUNCATE_STRATEGY,
                         DEFAULT_CONTEXT_PRESERVATION_METHODS,
                     ),
@@ -3158,19 +3339,21 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
 
         return self.async_show_form(
             step_id="init",
-            data_schema=self.add_suggested_values_to_schema(
-                vol.Schema(schema),
-                {
-                    **self.options,
-                    CONF_CONTEXT_TRUNCATE_STRATEGY: list(
-                        _selected_context_methods(
-                            self.options.get(
-                                CONF_CONTEXT_TRUNCATE_STRATEGY,
-                                DEFAULT_CONTEXT_PRESERVATION_METHODS,
+            data_schema=_section_main_schema(
+                self.add_suggested_values_to_schema(
+                    vol.Schema(schema),
+                    {
+                        **form_options,
+                        CONF_CONTEXT_TRUNCATE_STRATEGY: list(
+                            _selected_context_methods(
+                                form_options.get(
+                                    CONF_CONTEXT_TRUNCATE_STRATEGY,
+                                    DEFAULT_CONTEXT_PRESERVATION_METHODS,
+                                )
                             )
-                        )
-                    ),
-                },
+                        ),
+                    },
+                )
             ),
         )
 
@@ -3180,11 +3363,23 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
         """Handle advanced options step."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            submitted = _flatten_form_sections(
+                user_input, {"model_config", *_ADVANCED_SECTIONS}
+            )
+            if submitted.pop(CONF_BACK_TO_AGENT_SETTINGS, False):
+                self._advanced_draft = {**(self._advanced_draft or {}), **submitted}
+                return await self.async_step_init()
+            user_input = {
+                **self.options,
+                **(self._temp_data or {}),
+                **(self._advanced_draft or {}),
+                **submitted,
+            }
             self._clear_embedding_history_requested = bool(
-                user_input.pop(CONF_CLEAR_EMBEDDING_HISTORY, False)
+                user_input.get(CONF_CLEAR_EMBEDDING_HISTORY, False)
             )
             self._clear_intra_turn_embeddings_requested = bool(
-                user_input.pop(CONF_CLEAR_INTRA_TURN_EMBEDDINGS, False)
+                user_input.get(CONF_CLEAR_INTRA_TURN_EMBEDDINGS, False)
             )
             methods = (self._temp_data or {}).get(
                 CONF_CONTEXT_TRUNCATE_STRATEGY,
@@ -3227,7 +3422,9 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
 
             if not errors:
                 # Merge advanced options with temp data
-                final_data = {**(self._temp_data or {}), **user_input}
+                final_data = {**self.options, **(self._temp_data or {}), **user_input}
+                final_data.pop(CONF_CLEAR_EMBEDDING_HISTORY, None)
+                final_data.pop(CONF_CLEAR_INTRA_TURN_EMBEDDINGS, None)
 
                 if self._is_new:
                     title = final_data.get(CONF_NAME, DEFAULT_AI_TASK_NAME)
@@ -3482,6 +3679,9 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
             if _entry_has_reranker(self._get_entry()):
                 _add_context_recall_reranker_schema(schema)
 
+        if errors:
+            errors.setdefault("base", next(iter(errors.values())))
+
         counts = await _async_embedding_memory_count_placeholders(
             self.hass,
             self._get_entry() if self._agent_id is not None else None,
@@ -3489,9 +3689,13 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
         )
         return self.async_show_form(
             step_id="advanced",
-            data_schema=self.add_suggested_values_to_schema(
-                vol.Schema(schema),
-                _advanced_form_values(self.options, user_input),
+            data_schema=_section_advanced_schema(
+                self.add_suggested_values_to_schema(
+                    vol.Schema(schema),
+                    _advanced_form_values(
+                        {**self.options, **(self._advanced_draft or {})}, user_input
+                    ),
+                )
             ),
             errors=errors,
             description_placeholders=counts,
