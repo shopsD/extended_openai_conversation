@@ -207,6 +207,131 @@ def test_advanced_section_translations_exist_for_both_agents():
             ), path
 
 
+def test_main_section_translations_exist_for_both_agents():
+    """Each catalogue provides the main-page sections used by each agent."""
+    root = (
+        Path(__file__).parents[1] / "custom_components" / "extended_openai_conversation"
+    )
+    for path in [root / "strings.json", *(root / "translations").glob("*.json")]:
+        translations = json.loads(path.read_text(encoding="utf-8"))
+        for agent, expected in (
+            ("conversation", {"system_prompt", "custom_functions", "mcp_settings"}),
+            ("ai_task_data", {"mcp_settings"}),
+        ):
+            sections = translations["config_subentries"][agent]["step"]["init"][
+                "sections"
+            ]
+            assert set(sections) == expected, path
+            assert all(
+                group["name"] and group["data"] for group in sections.values()
+            ), path
+
+
+@pytest.mark.parametrize(
+    "handler_type",
+    [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
+)
+async def test_main_page_sections_and_suggested_values(hass, handler_type):
+    """Main sections retain saved values and have the intended expansion state."""
+    handler = handler_type()
+    handler.hass = hass
+    handler.context = {"source": "reconfigure"}
+    handler.options = {CONF_MCP_SERVERS: ["vault"], CONF_PROMPT: "Saved prompt"}
+    handler._available_skills = []
+    handler._get_entry = MagicMock(
+        return_value=MagicMock(state=ConfigEntryState.LOADED, data={})
+    )
+    handler.async_show_form = MagicMock(return_value={"type": "form"})
+
+    await handler.async_step_init()
+
+    schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    groups = {
+        key.schema: value
+        for key, value in schema.items()
+        if hasattr(value, "options") and hasattr(value, "schema")
+    }
+    assert groups["mcp_settings"].options["collapsed"] is True
+    mcp_fields = groups["mcp_settings"].schema.schema
+    servers = next(key for key in mcp_fields if key.schema == CONF_MCP_SERVERS)
+    assert servers.description["suggested_value"] == ["vault"]
+    if handler_type is ExtendedOpenAISubentryFlowHandler:
+        assert groups["system_prompt"].options["collapsed"] is False
+        assert groups["custom_functions"].options["collapsed"] is True
+        prompt_fields = groups["system_prompt"].schema.schema
+        prompt = next(key for key in prompt_fields if key.schema == CONF_PROMPT)
+        assert prompt.description["suggested_value"] == "Saved prompt"
+    else:
+        assert "system_prompt" not in groups
+        assert "custom_functions" not in groups
+
+
+@pytest.mark.parametrize(
+    "handler_type",
+    [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
+)
+@pytest.mark.parametrize("new_agent", [False, True])
+async def test_main_page_sections_save_flat(hass, handler_type, new_agent):
+    """Section data is stored flat and unrelated existing values are retained."""
+    handler = handler_type()
+    handler.hass = hass
+    handler.context = {"source": "user" if new_agent else "reconfigure"}
+    handler.options = {CONF_CONTEXT_COMPACTION_TARGET: 12345}
+    handler._available_skills = []
+    handler._get_entry = MagicMock(
+        return_value=MagicMock(state=ConfigEntryState.LOADED, data={})
+    )
+    handler._get_reconfigure_subentry = MagicMock()
+    handler.async_update_and_abort = MagicMock(return_value={"type": "abort"})
+    handler.async_create_entry = MagicMock(return_value={"type": "create_entry"})
+    user_input = {
+        CONF_NAME: "Agent",
+        "advanced_options": False,
+        "mcp_settings": {CONF_MCP_SERVERS: ["vault"]},
+    }
+    if handler_type is ExtendedOpenAISubentryFlowHandler:
+        user_input["system_prompt"] = {CONF_PROMPT: "My prompt"}
+        user_input["custom_functions"] = {CONF_FUNCTION_TOOLS: "[]"}
+
+    await handler.async_step_init(user_input)
+
+    save = handler.async_create_entry if new_agent else handler.async_update_and_abort
+    saved = save.call_args.kwargs["data"]
+    assert saved[CONF_MCP_SERVERS] == ["vault"]
+    assert "mcp_settings" not in saved
+    if not new_agent:
+        assert saved[CONF_CONTEXT_COMPACTION_TARGET] == 12345
+    if handler_type is ExtendedOpenAISubentryFlowHandler:
+        assert saved[CONF_PROMPT] == "My prompt"
+        assert saved[CONF_FUNCTION_TOOLS] == "[]"
+        assert "system_prompt" not in saved
+        assert "custom_functions" not in saved
+
+
+@pytest.mark.parametrize(
+    "handler_type",
+    [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
+)
+async def test_main_sections_are_flattened_before_advanced_page(hass, handler_type):
+    """The advanced step receives flat values from the preceding main page."""
+    handler = handler_type()
+    handler.hass = hass
+    handler.context = {"source": "reconfigure"}
+    handler.options = {}
+    handler._available_skills = []
+    handler._get_entry = MagicMock(
+        return_value=MagicMock(state=ConfigEntryState.LOADED, data={})
+    )
+    handler.async_step_advanced = AsyncMock(return_value={"type": "form"})
+
+    await handler.async_step_init(
+        {"advanced_options": True, "mcp_settings": {CONF_MCP_SERVERS: ["vault"]}}
+    )
+
+    assert handler._temp_data[CONF_MCP_SERVERS] == ["vault"]
+    assert "mcp_settings" not in handler._temp_data
+
+
 @pytest.mark.parametrize(
     "handler_type",
     [ExtendedOpenAISubentryFlowHandler, ExtendedOpenAIAITaskSubentryFlowHandler],
@@ -2656,6 +2781,10 @@ async def test_ai_task_schema_includes_mcp_servers(hass):
     await handler.async_step_init()
 
     schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    mcp_section = next(
+        value for key, value in schema.items() if key.schema == "mcp_settings"
+    )
+    schema = {**schema, **mcp_section.schema.schema}
     servers_key = next(
         key for key in schema if getattr(key, "schema", key) == CONF_MCP_SERVERS
     )

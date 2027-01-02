@@ -162,23 +162,42 @@
                     "data": {
                         "max_tokens": "Maximale aantal tokens dat mag worden gegenereerd",
                         "model": "Completion Model",
-                        "prompt": "Prompt Sjabloon",
                         "max_function_calls_per_conversation": "Zachte limiet voor toolaanroepen per beurt",
                         "tool_call_limit_grace": "Extra pogingen tot toolaanroepen (harde limiet)",
                         "skills": "Skills",
-                        "mcp_servers": "MCP-servers",
-                        "mcp_auto_add_permanent_tools": "Permanente MCP-hulpmiddelen automatisch toevoegen",
-                        "mcp_auto_add_default_prompt": "Standaard MCP-prompt automatisch toevoegen",
-                        "functions": "Functies",
                         "attach_username": "Gebruikersnaam aan bericht toevoegen",
                         "context_threshold": "Context Threshold",
                         "context_truncate_strategy": "Aanvullende methoden voor contextbehoud",
                         "advanced_options": "Advanced Options"
                     },
                     "data_description": {
-                        "tool_call_limit_grace": "Aantal extra geweigerde toolaanroepen na de zachte limiet. Bij 0 stopt de beurt onmiddellijk bij de volgende poging.",
-                        "mcp_auto_add_permanent_tools": "Voegt catalogi met permanente MCP-hulpmiddelen automatisch toe als afzonderlijke systeemberichten. Als dit is ingeschakeld en ook `permanent_mcp_tools` wordt ingevoegd, wordt de catalogus gedupliceerd.",
-                        "mcp_auto_add_default_prompt": "Voegt de MCP-gebruiksinstructies automatisch toe als een afzonderlijk systeembericht. Als dit is ingeschakeld en ook `default_mcp_prompt` wordt ingevoegd, worden de instructies gedupliceerd."
+                        "tool_call_limit_grace": "Aantal extra geweigerde toolaanroepen na de zachte limiet. Bij 0 stopt de beurt onmiddellijk bij de volgende poging."
+                    },
+                    "sections": {
+                        "system_prompt": {
+                            "name": "Systeemprompt",
+                            "data": {
+                                "prompt": "Prompt Sjabloon"
+                            }
+                        },
+                        "custom_functions": {
+                            "name": "Functies",
+                            "data": {
+                                "functions": "Functies"
+                            }
+                        },
+                        "mcp_settings": {
+                            "name": "MCP",
+                            "data": {
+                                "mcp_servers": "MCP-servers",
+                                "mcp_auto_add_permanent_tools": "Permanente MCP-hulpmiddelen automatisch toevoegen",
+                                "mcp_auto_add_default_prompt": "Standaard MCP-prompt automatisch toevoegen"
+                            },
+                            "data_description": {
+                                "mcp_auto_add_permanent_tools": "Voegt catalogi met permanente MCP-hulpmiddelen automatisch toe als afzonderlijke systeemberichten. Als dit is ingeschakeld en ook `permanent_mcp_tools` wordt ingevoegd, wordt de catalogus gedupliceerd.",
+                                "mcp_auto_add_default_prompt": "Voegt de MCP-gebruiksinstructies automatisch toe als een afzonderlijk systeembericht. Als dit is ingeschakeld en ook `default_mcp_prompt` wordt ingevoegd, worden de instructies gedupliceerd."
+                            }
+                        }
                     }
                 },
                 "advanced": {
@@ -309,17 +328,26 @@
                         "max_function_calls_per_conversation": "Zachte limiet voor toolaanroepen per beurt",
                         "tool_call_limit_grace": "Extra pogingen tot toolaanroepen (harde limiet)",
                         "max_tokens": "Maximum tokens to return in response",
-                        "mcp_servers": "MCP-servers",
-                        "mcp_permanent_tools_placement": "Plaatsing van permanente MCP-hulpmiddelen",
-                        "mcp_default_prompt_placement": "Plaatsing van de standaard MCP-prompt",
                         "context_threshold": "Contextdrempel",
                         "context_truncate_strategy": "Aanvullende methoden voor contextbehoud",
                         "advanced_options": "Advanced options"
                     },
                     "data_description": {
-                        "tool_call_limit_grace": "Aantal extra geweigerde toolaanroepen na de zachte limiet. Bij 0 stopt de beurt onmiddellijk bij de volgende poging.",
-                        "mcp_permanent_tools_placement": "Kies waar catalogi met permanente MCP-hulpmiddelen automatisch worden ingevoegd, of schakel automatisch invoegen uit.",
-                        "mcp_default_prompt_placement": "Kies waar de standaard MCP-gebruiksinstructies automatisch worden ingevoegd, of schakel automatisch invoegen uit."
+                        "tool_call_limit_grace": "Aantal extra geweigerde toolaanroepen na de zachte limiet. Bij 0 stopt de beurt onmiddellijk bij de volgende poging."
+                    },
+                    "sections": {
+                        "mcp_settings": {
+                            "name": "MCP",
+                            "data": {
+                                "mcp_servers": "MCP-servers",
+                                "mcp_permanent_tools_placement": "Plaatsing van permanente MCP-hulpmiddelen",
+                                "mcp_default_prompt_placement": "Plaatsing van de standaard MCP-prompt"
+                            },
+                            "data_description": {
+                                "mcp_permanent_tools_placement": "Kies waar catalogi met permanente MCP-hulpmiddelen automatisch worden ingevoegd, of schakel automatisch invoegen uit.",
+                                "mcp_default_prompt_placement": "Kies waar de standaard MCP-gebruiksinstructies automatisch worden ingevoegd, of schakel automatisch invoegen uit."
+                            }
+                        }
                     }
                 },
                 "advanced": {

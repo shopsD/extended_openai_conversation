@@ -579,15 +579,60 @@ def _section_advanced_schema(schema: vol.Schema) -> vol.Schema:
     )
 
 
-def _flatten_advanced_input(user_input: Mapping[str, Any]) -> dict[str, Any]:
+def _flatten_form_sections(
+    user_input: Mapping[str, Any], section_names: set[str]
+) -> dict[str, Any]:
     """Convert section input back into the existing flat option format."""
     result: dict[str, Any] = {}
     for key, value in user_input.items():
-        if key in {"model_config", *_ADVANCED_SECTIONS} and isinstance(value, Mapping):
+        if key in section_names and isinstance(value, Mapping):
             result.update(value)
         else:
             result[key] = value
     return result
+
+
+_MAIN_SECTIONS: dict[str, frozenset[str]] = {
+    "system_prompt": frozenset({CONF_PROMPT}),
+    "custom_functions": frozenset({CONF_FUNCTION_TOOLS}),
+    "mcp_settings": frozenset(
+        {
+            CONF_MCP_SERVERS,
+            CONF_MCP_AUTO_ADD_PERMANENT_TOOLS,
+            CONF_MCP_AUTO_ADD_DEFAULT_PROMPT,
+            CONF_MCP_PERMANENT_TOOLS_PLACEMENT,
+            CONF_MCP_DEFAULT_PROMPT_PLACEMENT,
+        }
+    ),
+}
+
+
+def _section_main_schema(schema: vol.Schema) -> vol.Schema:
+    """Group main-form fields while retaining their original order and defaults."""
+    fields = schema.schema
+    grouped: dict[str, dict[Any, Any]] = {name: {} for name in _MAIN_SECTIONS}
+    for marker, validator in fields.items():
+        field = getattr(marker, "schema", marker)
+        for name, names in _MAIN_SECTIONS.items():
+            if field in names:
+                grouped[name][marker] = validator
+                break
+
+    result: dict[Any, Any] = {}
+    added: set[str] = set()
+    for marker, validator in fields.items():
+        field = getattr(marker, "schema", marker)
+        name = next(
+            (key for key, names in _MAIN_SECTIONS.items() if field in names), None
+        )
+        if name is None:
+            result[marker] = validator
+        elif name not in added:
+            result[vol.Required(name)] = section(
+                vol.Schema(grouped[name]), {"collapsed": name != "system_prompt"}
+            )
+            added.add(name)
+    return vol.Schema(result)
 
 
 def _entry_has_reranker(entry: ConfigEntry) -> bool:
@@ -2574,6 +2619,7 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
             self._available_skills = await self._async_get_skills()
 
         if user_input is not None:
+            user_input = _flatten_form_sections(user_input, set(_MAIN_SECTIONS))
             # Check if advanced options is enabled
             if user_input.get(CONF_ADVANCED_OPTIONS, False):
                 # Store data and move to advanced step
@@ -2610,19 +2656,21 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
 
         return self.async_show_form(
             step_id="init",
-            data_schema=self.add_suggested_values_to_schema(
-                vol.Schema(schema),
-                {
-                    **self.options,
-                    CONF_CONTEXT_TRUNCATE_STRATEGY: list(
-                        _selected_context_methods(
-                            self.options.get(
-                                CONF_CONTEXT_TRUNCATE_STRATEGY,
-                                DEFAULT_CONTEXT_PRESERVATION_METHODS,
+            data_schema=_section_main_schema(
+                self.add_suggested_values_to_schema(
+                    vol.Schema(schema),
+                    {
+                        **self.options,
+                        CONF_CONTEXT_TRUNCATE_STRATEGY: list(
+                            _selected_context_methods(
+                                self.options.get(
+                                    CONF_CONTEXT_TRUNCATE_STRATEGY,
+                                    DEFAULT_CONTEXT_PRESERVATION_METHODS,
+                                )
                             )
-                        )
-                    ),
-                },
+                        ),
+                    },
+                )
             ),
         )
 
@@ -2632,7 +2680,12 @@ class ExtendedOpenAISubentryFlowHandler(ConfigSubentryFlow):
         """Handle advanced options step."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = {**self.options, **_flatten_advanced_input(user_input)}
+            user_input = {
+                **self.options,
+                **_flatten_form_sections(
+                    user_input, {"model_config", *_ADVANCED_SECTIONS}
+                ),
+            }
             self._clear_embedding_history_requested = bool(
                 user_input.get(CONF_CLEAR_EMBEDDING_HISTORY, False)
             )
@@ -3128,6 +3181,7 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
             return self.async_abort(reason="entry_not_loaded")
 
         if user_input is not None:
+            user_input = _flatten_form_sections(user_input, set(_MAIN_SECTIONS))
             # Check if advanced options is enabled
             if user_input.get(CONF_ADVANCED_OPTIONS, False):
                 # Store data and move to advanced step
@@ -3242,19 +3296,21 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
 
         return self.async_show_form(
             step_id="init",
-            data_schema=self.add_suggested_values_to_schema(
-                vol.Schema(schema),
-                {
-                    **self.options,
-                    CONF_CONTEXT_TRUNCATE_STRATEGY: list(
-                        _selected_context_methods(
-                            self.options.get(
-                                CONF_CONTEXT_TRUNCATE_STRATEGY,
-                                DEFAULT_CONTEXT_PRESERVATION_METHODS,
+            data_schema=_section_main_schema(
+                self.add_suggested_values_to_schema(
+                    vol.Schema(schema),
+                    {
+                        **self.options,
+                        CONF_CONTEXT_TRUNCATE_STRATEGY: list(
+                            _selected_context_methods(
+                                self.options.get(
+                                    CONF_CONTEXT_TRUNCATE_STRATEGY,
+                                    DEFAULT_CONTEXT_PRESERVATION_METHODS,
+                                )
                             )
-                        )
-                    ),
-                },
+                        ),
+                    },
+                )
             ),
         )
 
@@ -3264,7 +3320,12 @@ class ExtendedOpenAIAITaskSubentryFlowHandler(ConfigSubentryFlow):
         """Handle advanced options step."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = {**self.options, **_flatten_advanced_input(user_input)}
+            user_input = {
+                **self.options,
+                **_flatten_form_sections(
+                    user_input, {"model_config", *_ADVANCED_SECTIONS}
+                ),
+            }
             self._clear_embedding_history_requested = bool(
                 user_input.get(CONF_CLEAR_EMBEDDING_HISTORY, False)
             )

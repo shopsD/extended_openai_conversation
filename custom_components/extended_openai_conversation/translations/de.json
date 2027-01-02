@@ -162,23 +162,42 @@
                     "data": {
                         "max_tokens": "Maximale Anzahl an Tokens, die in einer Antwort zurückgegeben werden",
                         "model": "Completion Model",
-                        "prompt": "Prompt Vorlage",
                         "max_function_calls_per_conversation": "Weiches Werkzeugaufruflimit pro Runde",
                         "tool_call_limit_grace": "Zusätzliche Werkzeugaufrufversuche (hartes Limit)",
                         "skills": "Skills",
-                        "mcp_servers": "MCP-Server",
-                        "mcp_auto_add_permanent_tools": "Permanente MCP-Werkzeuge automatisch hinzufügen",
-                        "mcp_auto_add_default_prompt": "Standard-MCP-Prompt automatisch hinzufügen",
-                        "functions": "Funktionen",
                         "attach_username": "Benutzernamen mitgeben",
                         "context_threshold": "Context Threshold",
                         "context_truncate_strategy": "Zusätzliche Methoden zur Kontexterhaltung",
                         "advanced_options": "Advanced Options"
                     },
                     "data_description": {
-                        "tool_call_limit_grace": "Anzahl zusätzlicher abgelehnter Werkzeugaufrufe nach dem weichen Limit. 0 beendet den Vorgang beim nächsten Versuch sofort.",
-                        "mcp_auto_add_permanent_tools": "Fügt permanente MCP-Werkzeugkataloge automatisch als separate Systemnachrichten hinzu. Wenn dies aktiviert ist und zugleich `permanent_mcp_tools` eingefügt wird, wird der Katalog dupliziert.",
-                        "mcp_auto_add_default_prompt": "Fügt die MCP-Nutzungshinweise automatisch als separate Systemnachricht hinzu. Wenn dies aktiviert ist und zugleich `default_mcp_prompt` eingefügt wird, werden die Anweisungen dupliziert."
+                        "tool_call_limit_grace": "Anzahl zusätzlicher abgelehnter Werkzeugaufrufe nach dem weichen Limit. 0 beendet den Vorgang beim nächsten Versuch sofort."
+                    },
+                    "sections": {
+                        "system_prompt": {
+                            "name": "System-Prompt",
+                            "data": {
+                                "prompt": "Prompt Vorlage"
+                            }
+                        },
+                        "custom_functions": {
+                            "name": "Funktionen",
+                            "data": {
+                                "functions": "Funktionen"
+                            }
+                        },
+                        "mcp_settings": {
+                            "name": "MCP",
+                            "data": {
+                                "mcp_servers": "MCP-Server",
+                                "mcp_auto_add_permanent_tools": "Permanente MCP-Werkzeuge automatisch hinzufügen",
+                                "mcp_auto_add_default_prompt": "Standard-MCP-Prompt automatisch hinzufügen"
+                            },
+                            "data_description": {
+                                "mcp_auto_add_permanent_tools": "Fügt permanente MCP-Werkzeugkataloge automatisch als separate Systemnachrichten hinzu. Wenn dies aktiviert ist und zugleich `permanent_mcp_tools` eingefügt wird, wird der Katalog dupliziert.",
+                                "mcp_auto_add_default_prompt": "Fügt die MCP-Nutzungshinweise automatisch als separate Systemnachricht hinzu. Wenn dies aktiviert ist und zugleich `default_mcp_prompt` eingefügt wird, werden die Anweisungen dupliziert."
+                            }
+                        }
                     }
                 },
                 "advanced": {
@@ -309,17 +328,26 @@
                         "max_function_calls_per_conversation": "Weiches Werkzeugaufruflimit pro Runde",
                         "tool_call_limit_grace": "Zusätzliche Werkzeugaufrufversuche (hartes Limit)",
                         "max_tokens": "Maximum tokens to return in response",
-                        "mcp_servers": "MCP-Server",
-                        "mcp_permanent_tools_placement": "Platzierung permanenter MCP-Werkzeuge",
-                        "mcp_default_prompt_placement": "Platzierung des Standard-MCP-Prompts",
                         "context_threshold": "Kontextschwellenwert",
                         "context_truncate_strategy": "Zusätzliche Methoden zur Kontexterhaltung",
                         "advanced_options": "Advanced options"
                     },
                     "data_description": {
-                        "tool_call_limit_grace": "Anzahl zusätzlicher abgelehnter Werkzeugaufrufe nach dem weichen Limit. 0 beendet den Vorgang beim nächsten Versuch sofort.",
-                        "mcp_permanent_tools_placement": "Legt fest, wo permanente MCP-Werkzeugkataloge automatisch eingefügt werden, oder deaktiviert das automatische Einfügen.",
-                        "mcp_default_prompt_placement": "Legt fest, wo die Standard-MCP-Nutzungshinweise automatisch eingefügt werden, oder deaktiviert das automatische Einfügen."
+                        "tool_call_limit_grace": "Anzahl zusätzlicher abgelehnter Werkzeugaufrufe nach dem weichen Limit. 0 beendet den Vorgang beim nächsten Versuch sofort."
+                    },
+                    "sections": {
+                        "mcp_settings": {
+                            "name": "MCP",
+                            "data": {
+                                "mcp_servers": "MCP-Server",
+                                "mcp_permanent_tools_placement": "Platzierung permanenter MCP-Werkzeuge",
+                                "mcp_default_prompt_placement": "Platzierung des Standard-MCP-Prompts"
+                            },
+                            "data_description": {
+                                "mcp_permanent_tools_placement": "Legt fest, wo permanente MCP-Werkzeugkataloge automatisch eingefügt werden, oder deaktiviert das automatische Einfügen.",
+                                "mcp_default_prompt_placement": "Legt fest, wo die Standard-MCP-Nutzungshinweise automatisch eingefügt werden, oder deaktiviert das automatische Einfügen."
+                            }
+                        }
                     }
                 },
                 "advanced": {

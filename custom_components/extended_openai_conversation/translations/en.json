@@ -311,24 +311,45 @@
                     "data": {
                         "max_tokens": "Maximum tokens to return in response",
                         "model": "Completion Model",
-                        "prompt": "Prompt Template",
                         "max_function_calls_per_conversation": "Tool-call soft limit per turn",
                         "tool_call_limit_grace": "Additional tool-call attempts (hard limit)",
                         "skills": "Skills",
-                        "mcp_servers": "MCP servers",
-                        "mcp_auto_add_permanent_tools": "Automatically add permanent MCP tools",
-                        "mcp_auto_add_default_prompt": "Automatically add default MCP prompt",
-                        "functions": "Functions",
                         "attach_username": "Attach Username to Message",
                         "context_threshold": "Context Threshold",
             "context_truncate_strategy": "Additional context preservation methods",
                         "advanced_options": "Advanced Options"
                     },
                     "data_description": {
-                        "prompt": "Use the `permanent_mcp_tools` Jinja variable to insert the assigned permanent MCP tool catalogues and `default_mcp_prompt` to insert the localized MCP usage instructions.",
-                        "tool_call_limit_grace": "Number of additional rejected tool-call attempts allowed after the soft limit. Set to 0 to stop immediately if the agent attempts another call.",
-                        "mcp_auto_add_permanent_tools": "Automatically add permanent MCP tool catalogues as separate system messages. Enabling this while inserting `permanent_mcp_tools` will duplicate the catalogue.",
-                        "mcp_auto_add_default_prompt": "Automatically add the MCP usage instructions as a separate system message. Enabling this while inserting `default_mcp_prompt` will duplicate the instructions."
+                        "tool_call_limit_grace": "Number of additional rejected tool-call attempts allowed after the soft limit. Set to 0 to stop immediately if the agent attempts another call."
+                    },
+                    "sections": {
+                        "system_prompt": {
+                            "name": "System prompt",
+                            "data": {
+                                "prompt": "Prompt Template"
+                            },
+                            "data_description": {
+                                "prompt": "Use the `permanent_mcp_tools` Jinja variable to insert the assigned permanent MCP tool catalogues and `default_mcp_prompt` to insert the localized MCP usage instructions."
+                            }
+                        },
+                        "custom_functions": {
+                            "name": "Functions",
+                            "data": {
+                                "functions": "Functions"
+                            }
+                        },
+                        "mcp_settings": {
+                            "name": "MCP",
+                            "data": {
+                                "mcp_servers": "MCP servers",
+                                "mcp_auto_add_permanent_tools": "Automatically add permanent MCP tools",
+                                "mcp_auto_add_default_prompt": "Automatically add default MCP prompt"
+                            },
+                            "data_description": {
+                                "mcp_auto_add_permanent_tools": "Automatically add permanent MCP tool catalogues as separate system messages. Enabling this while inserting `permanent_mcp_tools` will duplicate the catalogue.",
+                                "mcp_auto_add_default_prompt": "Automatically add the MCP usage instructions as a separate system message. Enabling this while inserting `default_mcp_prompt` will duplicate the instructions."
+                            }
+                        }
                     }
                 },
                 "advanced": {
@@ -460,17 +481,26 @@
                         "max_function_calls_per_conversation": "Tool-call soft limit per turn",
                         "tool_call_limit_grace": "Additional tool-call attempts (hard limit)",
                         "max_tokens": "Maximum tokens to return in response",
-                        "mcp_servers": "MCP servers",
-                        "mcp_permanent_tools_placement": "Permanent MCP tools placement",
-                        "mcp_default_prompt_placement": "Default MCP prompt placement",
                         "context_threshold": "Context Threshold",
             "context_truncate_strategy": "Additional context preservation methods",
                         "advanced_options": "Advanced options"
                     },
                     "data_description": {
-                        "tool_call_limit_grace": "Number of additional rejected tool-call attempts allowed after the soft limit. Set to 0 to stop immediately if the agent attempts another call.",
-                        "mcp_permanent_tools_placement": "Choose where permanent MCP tool catalogues are automatically inserted, or disable their automatic insertion.",
-                        "mcp_default_prompt_placement": "Choose where the default MCP usage instructions are automatically inserted, or disable their automatic insertion."
+                        "tool_call_limit_grace": "Number of additional rejected tool-call attempts allowed after the soft limit. Set to 0 to stop immediately if the agent attempts another call."
+                    },
+                    "sections": {
+                        "mcp_settings": {
+                            "name": "MCP",
+                            "data": {
+                                "mcp_servers": "MCP servers",
+                                "mcp_permanent_tools_placement": "Permanent MCP tools placement",
+                                "mcp_default_prompt_placement": "Default MCP prompt placement"
+                            },
+                            "data_description": {
+                                "mcp_permanent_tools_placement": "Choose where permanent MCP tool catalogues are automatically inserted, or disable their automatic insertion.",
+                                "mcp_default_prompt_placement": "Choose where the default MCP usage instructions are automatically inserted, or disable their automatic insertion."
+                            }
+                        }
                     }
                 },
                 "advanced": {
