@@ -30,6 +30,7 @@ from .const import (
     DEFAULT_EMBEDDING_RECALL_PREFIX,
     DEFAULT_FOLLOW_REDIRECTS,
     DEFAULT_MODEL_CONFIG,
+    DEFAULT_REASONING_LOOP_MESSAGE,
     DEFAULT_SERVICE_TYPE,
     DEFAULT_TOOL_LIMIT_FALLBACK,
     DEFAULT_TOOL_LIMIT_IGNORED,
@@ -65,6 +66,9 @@ TOOL_LIMIT_FALLBACK_TRANSLATION_KEY = (
 )
 TOOL_LIMIT_IGNORED_TRANSLATION_KEY = (
     f"component.{DOMAIN}.config.step.tool_limit_ignored.description"
+)
+REASONING_LOOP_TRANSLATION_KEY = (
+    f"component.{DOMAIN}.config.step.reasoning_loop_message.description"
 )
 
 
@@ -123,6 +127,16 @@ async def async_get_tool_limit_fallback(
         )
     return translations.get(
         TOOL_LIMIT_FALLBACK_TRANSLATION_KEY, DEFAULT_TOOL_LIMIT_FALLBACK
+    )
+
+
+async def async_get_reasoning_loop_message(hass: HomeAssistant, language: str) -> str:
+    """Return the localized message for a turn stopped by loop detection."""
+    translations = await async_get_translations(
+        hass, language, "config", integrations={DOMAIN}
+    )
+    return translations.get(
+        REASONING_LOOP_TRANSLATION_KEY, DEFAULT_REASONING_LOOP_MESSAGE
     )
 
 

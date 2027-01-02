@@ -39,6 +39,9 @@
             "tool_limit_ignored": {
                 "description": "L’agent a continué à demander des outils après la limite d’appels et le tour a été arrêté."
             },
+            "reasoning_loop_message": {
+                "description": "Une boucle de raisonnement a été détectée et le tour de l’agent a été arrêté."
+            },
             "tool_limit_fallback": {
                 "description": "La limite d’appels d’outils pour ce tour a été atteinte et l’agent n’a pas pu fournir de réponse finale."
             },
@@ -195,6 +198,8 @@
                         "tool_result_ttl_time": "Durée des instantanés d’outils (temps)",
                         "context_compaction_target": "Cible de l'invite compactée",
                         "activity_history_turns": "Tours d’activité conservés",
+                        "reasoning_loop_detection": "Détecter les boucles de raisonnement",
+                        "reasoning_loop_repetitions": "Répétitions exactes avant l’arrêt",
                         "context_compaction_intra_turn": "Activer la compaction du contexte au cours d’un même tour",
                         "clear_embedding_history": "Effacer les archives stockées de cet agent lors de l’enregistrement",
                         "clear_intra_turn_embeddings": "Effacer le contexte temporaire intra-tour lors de l’enregistrement",
@@ -214,6 +219,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Arrête le tour lorsque le raisonnement se répète à l’identique.",
+                        "reasoning_loop_repetitions": "Nombre de répétitions exactes avant l’arrêt du tour.",
                         "cancel_active_conversation": "Permet à un nouveau message de la même conversation d’annuler et de remplacer le tour actif. Les actions et appels d’outils déjà terminés ne peuvent pas être annulés.",
                         "tool_error_reporting": "Choisissez la quantité d’informations d’erreur renvoyée à l’agent lorsqu’un appel d’outil échoue. Les détails complets sont toujours consignés dans Home Assistant.",
                         "tool_result_pagination": "Conserver les résultats volumineux des outils en mémoire et permettre à l’agent de consulter le résultat par petites pages.",
@@ -284,6 +291,8 @@
                         "tool_result_ttl_time": "Durée des instantanés d’outils (temps)",
                         "context_compaction_target": "Cible de l'invite compactée",
                         "activity_history_turns": "Tours d’activité conservés",
+                        "reasoning_loop_detection": "Détecter les boucles de raisonnement",
+                        "reasoning_loop_repetitions": "Répétitions exactes avant l’arrêt",
                         "context_compaction_intra_turn": "Activer la compaction du contexte au cours d’un même tour",
                         "clear_embedding_history": "Effacer les archives stockées de cet agent lors de l’enregistrement",
                         "clear_intra_turn_embeddings": "Effacer le contexte temporaire intra-tour lors de l’enregistrement",
@@ -303,6 +312,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Arrête le tour lorsque le raisonnement se répète à l’identique.",
+                        "reasoning_loop_repetitions": "Nombre de répétitions exactes avant l’arrêt du tour.",
                         "tool_error_reporting": "Choisissez la quantité d’informations d’erreur renvoyée à l’agent lorsqu’un appel d’outil échoue. Les détails complets sont toujours consignés dans Home Assistant.",
                         "tool_result_pagination": "Conserver les résultats volumineux des outils en mémoire et permettre à l’agent de consulter le résultat par petites pages.",
                         "tool_result_page_tokens": "Nombre maximal estimé de jetons par page, métadonnées comprises. Les pages peuvent être réduites selon le contexte disponible.",

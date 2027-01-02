@@ -113,6 +113,8 @@ from .const import (
     CONF_ORGANIZATION,
     CONF_PROMPT,
     CONF_REASONING_EFFORT,
+    CONF_REASONING_LOOP_DETECTION,
+    CONF_REASONING_LOOP_REPETITIONS,
     CONF_RERANKER,
     CONF_RERANKER_MODEL,
     CONF_RERANKER_URL,
@@ -174,6 +176,8 @@ from .const import (
     DEFAULT_NAME,
     DEFAULT_PROMPT,
     DEFAULT_REASONING_EFFORT,
+    DEFAULT_REASONING_LOOP_DETECTION,
+    DEFAULT_REASONING_LOOP_REPETITIONS,
     DEFAULT_SERVICE_TIER,
     DEFAULT_SHORTEN_TOOL_CALL_ID,
     DEFAULT_SKIP_AUTHENTICATION,
@@ -570,6 +574,16 @@ def _add_activity_history_schema(schema: dict[Any, Any]) -> None:
             CONF_ACTIVITY_HISTORY_TURNS, default=DEFAULT_ACTIVITY_HISTORY_TURNS
         )
     ] = NumberSelector(NumberSelectorConfig(min=0, step=1))
+    schema[
+        vol.Optional(
+            CONF_REASONING_LOOP_DETECTION, default=DEFAULT_REASONING_LOOP_DETECTION
+        )
+    ] = BooleanSelector()
+    schema[
+        vol.Optional(
+            CONF_REASONING_LOOP_REPETITIONS, default=DEFAULT_REASONING_LOOP_REPETITIONS
+        )
+    ] = vol.All(vol.Coerce(int), vol.Range(min=2))
 
 
 def _add_tool_result_pagination_schema(schema: dict[Any, Any]) -> None:

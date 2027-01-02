@@ -545,6 +545,85 @@ async def test_literal_tool_call_uses_grace_without_leaking_markup(hass):
     assert all("<tool_call>" not in str(content) for content in chat_log.content)
 
 
+
+@pytest.mark.parametrize("same_result", [False, True])
+async def test_reasoning_loop_compares_intervening_tool_results(hass, same_result):
+    """Identical reasoning only repeats a cycle when tool exchanges also match."""
+    entity, chat_log = _media_chat(
+        hass,
+        {
+            "reasoning_loop_detection": True,
+            "reasoning_loop_repetitions": 3,
+            "activity_history_turns": 3,
+            "context_threshold": 30000,
+        },
+    )
+    chat_log.content[:] = [
+        conversation.SystemContent(content="Help the user."),
+        conversation.UserContent(content="Inspect the page."),
+    ]
+    requests = []
+
+    async def response(request_number):
+        if request_number <= 3:
+            yield SimpleNamespace(
+                choices=[
+                    SimpleNamespace(
+                        finish_reason=None,
+                        delta=SimpleNamespace(
+                            reasoning_content="Inspect the same result carefully. " * 5,
+                            content=None,
+                            tool_calls=None,
+                        ),
+                    )
+                ],
+                usage=None,
+            )
+        async for chunk in _provider_stream(
+            [0] if request_number <= 3 else [], str(request_number)
+        ):
+            yield chunk
+
+    async def complete(*args, **kwargs):
+        requests.append(deepcopy(kwargs))
+        return response(len(requests))
+
+    function = MagicMock(execute=AsyncMock())
+    function.execute.side_effect = [
+        _mcp_result("same" if same_result else str(i), "text") for i in range(3)
+    ]
+    tool = {
+        "spec": {"name": "mcp", "parameters": {"type": "object"}},
+        "function": {"type": "mcp"},
+    }
+    with (
+        patch(
+            "custom_components.extended_openai_conversation.entity.async_create_chat_completion",
+            side_effect=complete,
+        ),
+        patch(
+            "custom_components.extended_openai_conversation.entity.get_function",
+            return_value=function,
+        ),
+        patch(
+            "custom_components.extended_openai_conversation.entity.async_get_reasoning_loop_message",
+            new=AsyncMock(return_value="Reasoning loop detected."),
+        ),
+        entity._track_turn(chat_log),
+    ):
+        await entity._async_handle_chat_log(
+            chat_log, [tool], [], mcp_context=MCPAgentContext()
+        )
+
+    assert len(requests) == (3 if same_result else 4)
+    assert function.execute.await_count == 3
+    assert chat_log.content[-1].content == (
+        "Reasoning loop detected." if same_result else "Done"
+    )
+    history = entity.entry.runtime_data.activities.agent("agent").history
+    assert history[-1]["outcome"] == ("reasoning_loop" if same_result else "completed")
+
+
 @pytest.mark.parametrize("call_id", ["repeated", None])
 @pytest.mark.parametrize("same_batch", [False, True])
 @pytest.mark.parametrize(

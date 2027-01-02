@@ -70,6 +70,9 @@
             "tool_limit_ignored": {
                 "description": "The agent kept requesting tools after the tool-call limit and the turn was stopped."
             },
+            "reasoning_loop_message": {
+                "description": "A reasoning loop was detected and the agent's turn was stopped."
+            },
             "tool_limit_fallback": {
                 "description": "The tool-call limit for this turn was reached, and the agent couldn't provide a final response."
             },
@@ -346,6 +349,8 @@
                         "tool_result_ttl_time": "Tool-result snapshot lifetime (time)",
                         "context_compaction_target": "Compacted prompt target",
                         "activity_history_turns": "Activity history turns",
+                        "reasoning_loop_detection": "Detect reasoning loops",
+                        "reasoning_loop_repetitions": "Exact repetitions before stopping",
                         "context_compaction_intra_turn": "Enable intra-turn context compaction",
                         "clear_embedding_history": "Clear this agent's stored archived memories when saving",
                         "clear_intra_turn_embeddings": "Clear temporary intra-turn context when saving",
@@ -365,6 +370,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Stop the turn when reasoning repeats verbatim.",
+                        "reasoning_loop_repetitions": "Number of exact repetitions required to stop the turn.",
                         "cancel_active_conversation": "Allow a new message in the same conversation to cancel and replace the active turn. Actions and tool calls already completed by the cancelled turn cannot be undone.",
                         "tool_error_reporting": "Choose how much error information is returned to the agent when a tool call fails. Complete details are always logged in Home Assistant.",
                         "tool_result_pagination": "Keep oversized tool results in memory and let the agent browse the result as smaller pages.",
@@ -436,6 +443,8 @@
                         "tool_result_ttl_time": "Tool-result snapshot lifetime (time)",
                         "context_compaction_target": "Compacted prompt target",
                         "activity_history_turns": "Activity history turns",
+                        "reasoning_loop_detection": "Detect reasoning loops",
+                        "reasoning_loop_repetitions": "Exact repetitions before stopping",
                         "context_compaction_intra_turn": "Enable intra-turn context compaction",
                         "clear_embedding_history": "Clear this agent's stored archived memories when saving",
                         "clear_intra_turn_embeddings": "Clear temporary intra-turn context when saving",
@@ -455,6 +464,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Stop the turn when reasoning repeats verbatim.",
+                        "reasoning_loop_repetitions": "Number of exact repetitions required to stop the turn.",
                         "tool_error_reporting": "Choose how much error information is returned to the agent when a tool call fails. Complete details are always logged in Home Assistant.",
                         "tool_result_pagination": "Keep oversized tool results in memory and let the agent browse the result as smaller pages.",
                         "tool_result_page_tokens": "Maximum estimated tokens per page, including metadata. Pages may be smaller to fit the available request context.",

@@ -60,6 +60,8 @@ from .const import (
     CONF_MCP_PERMANENT_TOOLS_PLACEMENT,
     CONF_MCP_SERVERS,
     CONF_REASONING_EFFORT,
+    CONF_REASONING_LOOP_DETECTION,
+    CONF_REASONING_LOOP_REPETITIONS,
     CONF_SERVICE_TIER,
     CONF_SHORTEN_TOOL_CALL_ID,
     CONF_TEMPERATURE,
@@ -89,6 +91,8 @@ from .const import (
     DEFAULT_MCP_MEDIA_TYPES,
     DEFAULT_MCP_PERMANENT_TOOLS_PLACEMENT,
     DEFAULT_REASONING_EFFORT,
+    DEFAULT_REASONING_LOOP_DETECTION,
+    DEFAULT_REASONING_LOOP_REPETITIONS,
     DEFAULT_SERVICE_TIER,
     DEFAULT_SHORTEN_TOOL_CALL_ID,
     DEFAULT_TEMPERATURE,
@@ -134,11 +138,17 @@ from .helpers import (
     async_create_chat_completion,
     async_get_embedding_recall_prefix,
     async_get_mcp_default_prompt,
+    async_get_reasoning_loop_message,
     async_get_tool_limit_fallback,
     get_model_config,
 )
 from .mcp_client import MCPContextRenderer
 from .mcp_service_manager import MCPServiceManager
+from .reasoning_loop import (
+    ReasoningLoopDetector,
+    has_repeated_event_cycle,
+    serialize_event,
+)
 from .runtime import OpenAIServiceRuntime
 
 if TYPE_CHECKING:
@@ -1043,6 +1053,9 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 if outcome == "completed" and turn.activity == "error":
                     outcome = "error"
                     activity.last_state = "error"
+                if turn.reasoning_loop_detected and outcome != "cancelled":
+                    outcome = "reasoning_loop"
+                    activity.last_state = "error"
                 limit = int(
                     self.subentry.data.get(
                         CONF_ACTIVITY_HISTORY_TURNS, DEFAULT_ACTIVITY_HISTORY_TURNS
@@ -1422,6 +1435,66 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
         context_function_called = False
         tool_calls_used = 0
         rejected_tool_calls = 0
+        reasoning_detector = (
+            ReasoningLoopDetector(
+                repetitions=max(
+                    2,
+                    int(
+                        options.get(
+                            CONF_REASONING_LOOP_REPETITIONS,
+                            DEFAULT_REASONING_LOOP_REPETITIONS,
+                        )
+                    ),
+                )
+            )
+            if options.get(
+                CONF_REASONING_LOOP_DETECTION, DEFAULT_REASONING_LOOP_DETECTION
+            )
+            else None
+        )
+
+        async def _has_reasoning_event_cycle() -> bool:
+            if reasoning_detector is None or len(reasoning_detector.events) < (
+                2 * reasoning_detector.repetitions
+            ):
+                return False
+            return await self.hass.async_add_executor_job(
+                has_repeated_event_cycle,
+                list(reasoning_detector.events),
+                reasoning_detector.repetitions,
+            )
+
+        async def _stop_for_reasoning_loop(
+            pending_calls: list[llm.ToolInput] | None = None,
+        ) -> None:
+            """Record the stop in both the chat log and turn activity."""
+            runtime = self.entry.runtime_data
+            if isinstance(runtime, OpenAIServiceRuntime):
+                activity = runtime.activities.agent(self.subentry.subentry_id)
+                turn = activity.conversations.get(chat_log.conversation_id)
+                if turn is not None and turn.task is asyncio.current_task():
+                    turn.reasoning_loop_detected = True
+            self._set_current_activity("error")
+            message = await async_get_reasoning_loop_message(self.hass, language)
+            for tool_input in pending_calls or ():
+                chat_log.async_add_assistant_content_without_tools(
+                    _make_tool_result_content(
+                        self.entity_id,
+                        tool_input.id,
+                        tool_input.tool_name,
+                        {
+                            "error": {
+                                "code": "reasoning_loop_detected",
+                                "message": message,
+                            }
+                        },
+                    )
+                )
+            chat_log.async_add_assistant_content_without_tools(
+                conversation.AssistantContent(agent_id=self.entity_id, content=message)
+            )
+            if structure is not None:
+                raise HomeAssistantError(message)
 
         def _prune_tool_media() -> None:
             nonlocal tool_media_parts
@@ -1557,6 +1630,8 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 _LOGGER.info("Prompt for %s: %s", model, json.dumps(request_messages))
 
             self._start_reasoning_response()
+            if reasoning_detector is not None:
+                reasoning_detector.start_response()
             self._set_current_activity("thinking")
             stream = await async_create_chat_completion(
                 self._client,
@@ -1570,7 +1645,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             pending_tool_calls: list[llm.ToolInput] = []
 
             transformed_stream = self._transform_stream(
-                chat_log, stream, token_usage, used_tool_call_ids
+                chat_log, stream, token_usage, used_tool_call_ids, reasoning_detector
             )
 
             async def _tool_limit_response_text(*, ignored_limit: bool = False) -> str:
@@ -1658,6 +1733,12 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 ):
                     pending_tool_calls.extend(content.tool_calls)
 
+            if reasoning_detector is not None:
+                reasoning_detector.finish_response()
+                if not pending_tool_calls and await _has_reasoning_event_cycle():
+                    await _stop_for_reasoning_loop(pending_tool_calls)
+                    break
+
             rejected_tool_calls += final_attempt["rejected"]
             if final_attempt["literal"]:
                 continue
@@ -1676,6 +1757,18 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 and structure is None
                 and (recall_result is None or recall_result["total_pages"] <= 1)
             )
+            if reasoning_detector is not None and pending_tool_calls:
+                calls_event = await self.hass.async_add_executor_job(
+                    serialize_event,
+                    [
+                        {"name": item.tool_name, "arguments": item.tool_args}
+                        for item in pending_tool_calls
+                    ],
+                )
+                reasoning_detector.add_event(
+                    "calls", calls_event if calls_event is not None else object()
+                )
+            results_start = len(chat_log.content)
             for tool_input in pending_tool_calls:
                 if final_request or tool_calls_used >= max_function_calls:
                     if not final_request:
@@ -1760,6 +1853,26 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                 else:
                     final_responses.append(final_response)
 
+            if reasoning_detector is not None and pending_tool_calls:
+                results_event = await self.hass.async_add_executor_job(
+                    serialize_event,
+                    [
+                        {
+                            "name": item.tool_name,
+                            "result": _tool_result_data(item),
+                            "media": tool_media_parts.get(item.tool_call_id, []),
+                        }
+                        for item in chat_log.content[results_start:]
+                        if isinstance(item, conversation.ToolResultContent)
+                    ],
+                )
+                reasoning_detector.add_event(
+                    "results", results_event if results_event is not None else object()
+                )
+                if await _has_reasoning_event_cycle():
+                    await _stop_for_reasoning_loop()
+                    break
+
             # Update messages for the next tool-call iteration. This also
             # paginates oversized tool results.
             messages = await _build_request_messages()
@@ -1810,6 +1923,7 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
         result: AsyncStream[ChatCompletionChunk],
         token_usage: _RequestTokenUsage | None = None,
         used_tool_call_ids: set[str] | None = None,
+        reasoning_detector: ReasoningLoopDetector | None = None,
     ) -> AsyncGenerator[
         conversation.AssistantContentDeltaDict | conversation.ToolResultContentDeltaDict
     ]:
@@ -1864,6 +1978,8 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
             )
             if isinstance(reasoning, str) and reasoning:
                 self._set_current_activity("thinking", reasoning=reasoning)
+                if reasoning_detector is not None:
+                    reasoning_detector.add_reasoning(reasoning)
 
             if delta.content:
                 self._set_current_activity("responding")
@@ -1877,6 +1993,8 @@ class ExtendedOpenAIBaseLLMEntity(ContextRecallMixin, ContextManagementMixin, En
                     )
                     content_value = str(content_value) if content_value else ""
                 if content_value:
+                    if reasoning_detector is not None:
+                        reasoning_detector.add_content(content_value)
                     yield {"content": content_value}
 
             if delta.tool_calls:

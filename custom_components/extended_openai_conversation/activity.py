@@ -22,6 +22,7 @@ class ActiveTurn:
     reasoning: list[str] = field(default_factory=list)
     reasoning_response_started: bool = False
     pending_reasoning: list[str] = field(default_factory=list)
+    reasoning_loop_detected: bool = False
 
 
 @dataclass
