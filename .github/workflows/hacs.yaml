@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - develop
+      - reasoning-loop-detection
   schedule:
     - cron: "0 0 * * *"
 
