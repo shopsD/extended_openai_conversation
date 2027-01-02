@@ -39,6 +39,9 @@
             "tool_limit_ignored": {
                 "description": "Agent nadal żądał narzędzi po osiągnięciu limitu wywołań i tura została zakończona."
             },
+            "reasoning_loop_message": {
+                "description": "Wykryto pętlę rozumowania i tura agenta została zakończona."
+            },
             "tool_limit_fallback": {
                 "description": "Osiągnięto limit wywołań narzędzi w tej turze i agent nie mógł udzielić końcowej odpowiedzi."
             },
@@ -195,6 +198,8 @@
                         "tool_result_ttl_time": "Czas życia migawek wyników (czas)",
                         "context_compaction_target": "Docelowy rozmiar skompaktowanego monitu",
                         "activity_history_turns": "Liczba przechowywanych tur aktywności",
+                        "reasoning_loop_detection": "Wykrywaj pętle rozumowania",
+                        "reasoning_loop_repetitions": "Dokładne powtórzenia przed zatrzymaniem",
                         "context_compaction_intra_turn": "Włącz kompaktowanie kontekstu w trakcie tury",
                         "clear_embedding_history": "Wyczyść zapisane archiwa tego agenta podczas zapisu",
                         "clear_intra_turn_embeddings": "Wyczyść tymczasowy kontekst wewnątrz tury podczas zapisywania",
@@ -214,6 +219,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Kończy turę, gdy rozumowanie powtarza się dosłownie.",
+                        "reasoning_loop_repetitions": "Liczba dokładnych powtórzeń przed zakończeniem tury.",
                         "cancel_active_conversation": "Pozwala nowej wiadomości w tej samej rozmowie anulować i zastąpić aktywną turę. Wykonanych już działań i wywołań narzędzi nie można cofnąć.",
                         "tool_error_reporting": "Wybierz ilość informacji o błędzie zwracanych agentowi po nieudanym wywołaniu narzędzia. Pełne szczegóły są zawsze zapisywane w dzienniku Home Assistant.",
                         "tool_result_pagination": "Przechowuj duże wyniki narzędzi w pamięci i pozwól agentowi przeglądać wynik na mniejszych stronach.",
@@ -284,6 +291,8 @@
                         "tool_result_ttl_time": "Czas życia migawek wyników (czas)",
                         "context_compaction_target": "Docelowy rozmiar skompaktowanego monitu",
                         "activity_history_turns": "Liczba przechowywanych tur aktywności",
+                        "reasoning_loop_detection": "Wykrywaj pętle rozumowania",
+                        "reasoning_loop_repetitions": "Dokładne powtórzenia przed zatrzymaniem",
                         "context_compaction_intra_turn": "Włącz kompaktowanie kontekstu w trakcie tury",
                         "clear_embedding_history": "Wyczyść zapisane archiwa tego agenta podczas zapisu",
                         "clear_intra_turn_embeddings": "Wyczyść tymczasowy kontekst wewnątrz tury podczas zapisywania",
@@ -303,6 +312,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Kończy turę, gdy rozumowanie powtarza się dosłownie.",
+                        "reasoning_loop_repetitions": "Liczba dokładnych powtórzeń przed zakończeniem tury.",
                         "tool_error_reporting": "Wybierz ilość informacji o błędzie zwracanych agentowi po nieudanym wywołaniu narzędzia. Pełne szczegóły są zawsze zapisywane w dzienniku Home Assistant.",
                         "tool_result_pagination": "Przechowuj duże wyniki narzędzi w pamięci i pozwól agentowi przeglądać wynik na mniejszych stronach.",
                         "tool_result_page_tokens": "Maksymalna szacowana liczba tokenów na stronę, łącznie z metadanymi. Strony mogą być mniejsze, aby zmieścić się w dostępnym kontekście.",

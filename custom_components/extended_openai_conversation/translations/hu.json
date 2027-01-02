@@ -39,6 +39,9 @@
             "tool_limit_ignored": {
                 "description": "Az ügynök az eszközhívási korlát után is eszközöket kért, ezért a forduló leállt."
             },
+            "reasoning_loop_message": {
+                "description": "Gondolatmeneti ciklust észleltünk, ezért az ügynök fordulója leállt."
+            },
             "tool_limit_fallback": {
                 "description": "Ebben a fordulóban elérte az eszközhívások korlátját, és az ügynök nem tudott végső választ adni."
             },
@@ -195,6 +198,8 @@
                         "tool_result_ttl_time": "Eszközpillanatkép élettartama (idő)",
                         "context_compaction_target": "Tömörített prompt célértéke",
                         "activity_history_turns": "Megőrzött tevékenységi körök",
+                        "reasoning_loop_detection": "Gondolatmeneti ciklusok észlelése",
+                        "reasoning_loop_repetitions": "Pontos ismétlések száma a leállításig",
                         "context_compaction_intra_turn": "Körön belüli kontextustömörítés engedélyezése",
                         "clear_embedding_history": "Az ügynök tárolt archívumainak törlése mentéskor",
                         "clear_intra_turn_embeddings": "Ideiglenes körön belüli kontextus törlése mentéskor",
@@ -214,6 +219,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Leállítja a fordulót pontosan ismétlődő gondolatmenet esetén.",
+                        "reasoning_loop_repetitions": "A leállításhoz szükséges pontos ismétlések száma.",
                         "cancel_active_conversation": "Engedélyezi, hogy ugyanabban a beszélgetésben egy új üzenet megszakítsa és lecserélje az aktív kört. A már végrehajtott műveletek és eszközhívások nem vonhatók vissza.",
                         "tool_error_reporting": "Válassza ki, mennyi hibainformációt kapjon az ügynök egy sikertelen eszközhíváskor. A teljes részletek mindig naplózásra kerülnek a Home Assistantban.",
                         "tool_result_pagination": "A nagy eszközeredmények tárolása a memóriában, hogy az ügynök kisebb oldalakon böngészhesse az eredményt.",
@@ -284,6 +291,8 @@
                         "tool_result_ttl_time": "Eszközpillanatkép élettartama (idő)",
                         "context_compaction_target": "Tömörített prompt célértéke",
                         "activity_history_turns": "Megőrzött tevékenységi körök",
+                        "reasoning_loop_detection": "Gondolatmeneti ciklusok észlelése",
+                        "reasoning_loop_repetitions": "Pontos ismétlések száma a leállításig",
                         "context_compaction_intra_turn": "Körön belüli kontextustömörítés engedélyezése",
                         "clear_embedding_history": "Az ügynök tárolt archívumainak törlése mentéskor",
                         "clear_intra_turn_embeddings": "Ideiglenes körön belüli kontextus törlése mentéskor",
@@ -303,6 +312,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Leállítja a fordulót pontosan ismétlődő gondolatmenet esetén.",
+                        "reasoning_loop_repetitions": "A leállításhoz szükséges pontos ismétlések száma.",
                         "tool_error_reporting": "Válassza ki, mennyi hibainformációt kapjon az ügynök egy sikertelen eszközhíváskor. A teljes részletek mindig naplózásra kerülnek a Home Assistantban.",
                         "tool_result_pagination": "A nagy eszközeredmények tárolása a memóriában, hogy az ügynök kisebb oldalakon böngészhesse az eredményt.",
                         "tool_result_page_tokens": "Oldalankénti legnagyobb becsült tokenszám, metaadatokkal együtt. A rendelkezésre álló kontextushoz kisebb oldalak készülhetnek.",

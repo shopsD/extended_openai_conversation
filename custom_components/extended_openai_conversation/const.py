@@ -422,6 +422,13 @@ DEFAULT_EXTRA_BODY = ""
 SERVICE_QUERY_IMAGE = "query_image"
 CONF_ACTIVITY_HISTORY_TURNS = "activity_history_turns"
 DEFAULT_ACTIVITY_HISTORY_TURNS = 3
+CONF_REASONING_LOOP_DETECTION = "reasoning_loop_detection"
+DEFAULT_REASONING_LOOP_DETECTION = False
+CONF_REASONING_LOOP_REPETITIONS = "reasoning_loop_repetitions"
+DEFAULT_REASONING_LOOP_REPETITIONS = 3
+DEFAULT_REASONING_LOOP_MESSAGE = (
+    "A reasoning loop was detected and the agent's turn was stopped."
+)
 
 CONF_PAYLOAD_TEMPLATE = "payload_template"
 

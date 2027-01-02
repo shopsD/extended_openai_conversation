@@ -39,6 +39,9 @@
             "tool_limit_ignored": {
                 "description": "De agent bleef tools aanvragen na de limiet voor toolaanroepen en de beurt is gestopt."
             },
+            "reasoning_loop_message": {
+                "description": "Een redeneerlus is gedetecteerd en de beurt van de agent is gestopt."
+            },
             "tool_limit_fallback": {
                 "description": "De limiet voor toolaanroepen in deze beurt is bereikt en de agent kon geen definitief antwoord geven."
             },
@@ -195,6 +198,8 @@
                         "tool_result_ttl_time": "Levensduur toolresultaatsnapshots (tijd)",
                         "context_compaction_target": "Doel voor gecompacteerde prompt",
                         "activity_history_turns": "Bewaarde activiteitenbeurten",
+                        "reasoning_loop_detection": "Redeneerlussen detecteren",
+                        "reasoning_loop_repetitions": "Exacte herhalingen vóór stoppen",
                         "context_compaction_intra_turn": "Contextcompactie binnen één beurt inschakelen",
                         "clear_embedding_history": "Opgeslagen archieven van deze agent wissen bij opslaan",
                         "clear_intra_turn_embeddings": "Tijdelijke context binnen de beurt wissen bij opslaan",
@@ -214,6 +219,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Stopt de beurt wanneer redenering letterlijk wordt herhaald.",
+                        "reasoning_loop_repetitions": "Aantal exacte herhalingen voordat de beurt stopt.",
                         "cancel_active_conversation": "Sta toe dat een nieuw bericht in hetzelfde gesprek de actieve beurt annuleert en vervangt. Reeds voltooide acties en toolaanroepen kunnen niet ongedaan worden gemaakt.",
                         "tool_error_reporting": "Kies hoeveel foutinformatie aan de agent wordt teruggestuurd wanneer een toolaanroep mislukt. Volledige details worden altijd in Home Assistant vastgelegd.",
                         "tool_result_pagination": "Bewaar grote toolresultaten in het geheugen en laat de agent het resultaat in kleinere pagina’s bekijken.",
@@ -284,6 +291,8 @@
                         "tool_result_ttl_time": "Levensduur toolresultaatsnapshots (tijd)",
                         "context_compaction_target": "Doel voor gecompacteerde prompt",
                         "activity_history_turns": "Bewaarde activiteitenbeurten",
+                        "reasoning_loop_detection": "Redeneerlussen detecteren",
+                        "reasoning_loop_repetitions": "Exacte herhalingen vóór stoppen",
                         "context_compaction_intra_turn": "Contextcompactie binnen één beurt inschakelen",
                         "clear_embedding_history": "Opgeslagen archieven van deze agent wissen bij opslaan",
                         "clear_intra_turn_embeddings": "Tijdelijke context binnen de beurt wissen bij opslaan",
@@ -303,6 +312,8 @@
                     },
                     "data_description": {
                         "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                        "reasoning_loop_detection": "Stopt de beurt wanneer redenering letterlijk wordt herhaald.",
+                        "reasoning_loop_repetitions": "Aantal exacte herhalingen voordat de beurt stopt.",
                         "tool_error_reporting": "Kies hoeveel foutinformatie aan de agent wordt teruggestuurd wanneer een toolaanroep mislukt. Volledige details worden altijd in Home Assistant vastgelegd.",
                         "tool_result_pagination": "Bewaar grote toolresultaten in het geheugen en laat de agent het resultaat in kleinere pagina’s bekijken.",
                         "tool_result_page_tokens": "Maximaal geschat aantal tokens per pagina, inclusief metadata. Pagina’s kunnen kleiner worden om binnen de beschikbare context te passen.",
