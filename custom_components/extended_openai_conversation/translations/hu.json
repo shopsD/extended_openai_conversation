@@ -184,66 +184,113 @@
                 "advanced": {
                     "title": "Advanced Options",
                     "description": "Stored archived memories for this agent: {stored_memory_count}\nTemporary intra-turn memories for this agent: {temporary_memory_count}",
-                    "data": {
-                        "temperature": "Hőmérséklet",
-                        "top_p": "Top P",
-                        "reasoning_effort": "Reasoning effort",
-                        "service_tier": "Service tier",
-                        "shorten_tool_call_id": "Shorten tool call IDs",
-                        "cancel_active_conversation": "Aktív beszélgetési kör megszakítása új üzenetnél",
-                        "tool_error_reporting": "Eszközhibák jelentése",
-                        "tool_result_pagination": "Nagy eszközeredmények lapozása",
-                        "tool_result_page_tokens": "Eredményoldal mérete (becsült tokenek)",
-                        "tool_result_ttl_turns": "Eszközpillanatkép élettartama (fordulók)",
-                        "tool_result_ttl_time": "Eszközpillanatkép élettartama (idő)",
-                        "context_compaction_target": "Tömörített prompt célértéke",
-                        "activity_history_turns": "Megőrzött tevékenységi körök",
-                        "reasoning_loop_detection": "Gondolatmeneti ciklusok észlelése",
-                        "reasoning_loop_repetitions": "Pontos ismétlések száma a leállításig",
-                        "context_compaction_intra_turn": "Körön belüli kontextustömörítés engedélyezése",
-                        "clear_embedding_history": "Az ügynök tárolt archívumainak törlése mentéskor",
-                        "clear_intra_turn_embeddings": "Ideiglenes körön belüli kontextus törlése mentéskor",
-                        "context_compaction_recent_turns": "Megőrzendő legutóbbi fordulók",
-                        "context_compaction_prompt": "Tömörítési utasítás",
-                        "context_keyword_recall_max_tokens": "Szó szerinti felidézés oldalmérete (becsült tokenek)",
-                        "embedding_chunk_size": "Beágyazási darab legnagyobb mérete (becsült tokenek)",
-                        "embedding_history_retention": "Archivált beszélgetések megőrzése",
-                        "context_recall_max_tokens": "Aktív visszahívott kontextus maximuma (becsült tokenek)",
-                        "context_recall_max_results": "Context_recall eredmények maximális száma",
-                        "context_recall_close_match_tolerance": "Hasonló emlékek tűrése",
-                        "context_recall_rerank": "Visszahívás újrarangsorolásának engedélyezése",
-                        "context_recall_rerank_min_score": "Újrarangsoroló minimális relevanciapontszáma",
-                        "context_recall_rerank_max_candidate_tokens": "Újrarangsoroló jelölt maximális mérete (becsült tokenek)",
-                        "context_recall_snapshot_ttl_turns": "Visszahívási pillanatkép élettartama (körök)",
-                        "context_recall_snapshot_ttl_time": "Visszahívási pillanatkép élettartama (idő)"
-                    },
-                    "data_description": {
-                        "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
-                        "reasoning_loop_detection": "Leállítja a fordulót pontosan ismétlődő gondolatmenet esetén.",
-                        "reasoning_loop_repetitions": "A leállításhoz szükséges pontos ismétlések száma.",
-                        "cancel_active_conversation": "Engedélyezi, hogy ugyanabban a beszélgetésben egy új üzenet megszakítsa és lecserélje az aktív kört. A már végrehajtott műveletek és eszközhívások nem vonhatók vissza.",
-                        "tool_error_reporting": "Válassza ki, mennyi hibainformációt kapjon az ügynök egy sikertelen eszközhíváskor. A teljes részletek mindig naplózásra kerülnek a Home Assistantban.",
-                        "tool_result_pagination": "A nagy eszközeredmények tárolása a memóriában, hogy az ügynök kisebb oldalakon böngészhesse az eredményt.",
-                        "tool_result_page_tokens": "Oldalankénti legnagyobb becsült tokenszám, metaadatokkal együtt. A rendelkezésre álló kontextushoz kisebb oldalak készülhetnek.",
-                        "tool_result_ttl_turns": "A következő felhasználói fordulók pozitív száma. Üresen hagyva a fordulóalapú lejárat kikapcsol. Az eszközeredmények böngészése megújítja az élettartamot.",
-                        "tool_result_ttl_time": "Pozitív időtartam: m perc, h óra, d nap; utótag nélkül nap. Az eszközeredmények böngészése megújítja az élettartamot.",
-                        "context_compaction_target": "Az összegzés és a megtartott korábbi előzmények célmérete tokenekben. A teljes kérésnek (az aktuális fordulónak és a tömörített tartalomnak) bele kell férnie a kontextuskorlátba.",
-                        "context_compaction_intra_turn": "Engedélyezi, hogy a kiválasztott kontextusstratégia csökkentse a befejezett eszközhívásokat egy aktív körön belül, ha a kérés egyébként túllépné a kontextusküszöböt.",
-                        "clear_embedding_history": "Ez a művelet nem kerül mentésre. Eltávolítja az ügynök állandó archívumait.",
-                        "clear_intra_turn_embeddings": "Ez a művelet soha nem kerül mentésre beállításként. Kiválasztásakor az ügynök konfigurációjának mentésekor az ügynök összes ideiglenesen archivált, körön belüli kontextusa törlődik.",
-                        "context_compaction_recent_turns": "A tömörítés után változatlanul megőrzendő teljes legutóbbi beszélgetési fordulók száma. Az eszközhívások és eredményeik együtt maradnak.",
-                        "context_compaction_prompt": "A korábbi beszélgetési előzmények összegzéséhez használt utasítások. Az átirat és a tokenkorlát külön kerül átadásra.",
-                        "context_keyword_recall_max_tokens": "A szó szerinti keresés egy oldalán visszaadott becsült tokenek maximális száma. A túlméretes találati üzenetek rendezett, szó szerinti részletekre lesznek bontva.",
-                        "embedding_chunk_size": "Az egy beágyazási bemenetben elküldött becsült tokenek maximális száma ennél az ügynöknél.",
-                        "embedding_history_retention": "A szemantikus beágyazásalapú és a szó szerinti szöveges visszakeresés közös megőrzési ideje. Adjon meg pozitív egész számot m, h vagy d utótaggal.",
-                        "context_recall_max_tokens": "A modellkérésekben megtartott, beágyazásokból származó kontextus becsült tokenjeinek maximális összesített száma, beleértve az automatikus visszahívást, a context_recall eredményeit és a megtekintett pillanatképlapokat.",
-                        "context_recall_max_results": "A context_recall segítségével kérhető emlékek maximális száma. A modell kevesebbet is kérhet. Alapérték: 20.",
-                        "context_recall_close_match_tolerance": "Jelzi azokat a kizárt emlékeket, amelyek pontszáma ezen az eltérésen belül van a legalacsonyabb kiválasztott eredményhez képest. A kikapcsoláshoz hagyja üresen, a bekapcsoláshoz adjon meg 0-nál nagyobb számot. A pontszámtartomány az aktív embedding- vagy reranker-modelltől függ.",
-                        "context_recall_rerank": "Újrarangsorolja a beágyazásokkal kiválasztott jelölteket visszaadás vagy automatikus beillesztés előtt.",
-                        "context_recall_rerank_min_score": "Elveti az ennél alacsonyabb pontszámú eredményeket. Hagyja üresen az összes elfogadásához. A tartomány az újrarangsoroló modelltől függ.",
-                        "context_recall_rerank_max_candidate_tokens": "Az újrarangsorolónak küldött minden egyező beágyazási rész becsült maximális tokenje. Hagyja üresen a teljes rész elküldéséhez.",
-                        "context_recall_snapshot_ttl_turns": "Azon következő felhasználói körök száma, amelyek alatt egy csonkolt visszahívási pillanatkép elérhető marad. Hagyja üresen a körök alapján történő lejárat letiltásához. A pillanatkép sikeres megtekintése visszaállítja az élettartamát.",
-                        "context_recall_snapshot_ttl_time": "A visszahívási pillanatkép elérhetőségének maximális ideje. Adjon meg pozitív egész számot, amelyet perc esetén m, óra esetén h, nap esetén d követ. Utótag nélkül napok értendők. A pillanatkép sikeres megtekintése visszaállítja ezt az élettartamot."
+                    "sections": {
+                        "model_config": {
+                            "name": "Modell- és ügynökbeállítások",
+                            "data": {
+                                "temperature": "Hőmérséklet",
+                                "top_p": "Top P",
+                                "reasoning_effort": "Reasoning effort",
+                                "service_tier": "Service tier",
+                                "shorten_tool_call_id": "Shorten tool call IDs",
+                                "cancel_active_conversation": "Aktív beszélgetési kör megszakítása új üzenetnél",
+                                "tool_error_reporting": "Eszközhibák jelentése",
+                                "activity_history_turns": "Megőrzött tevékenységi körök",
+                                "reasoning_loop_detection": "Gondolatmeneti ciklusok észlelése",
+                                "reasoning_loop_repetitions": "Pontos ismétlések száma a leállításig"
+                            },
+                            "data_description": {
+                                "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                                "cancel_active_conversation": "Engedélyezi, hogy ugyanabban a beszélgetésben egy új üzenet megszakítsa és lecserélje az aktív kört. A már végrehajtott műveletek és eszközhívások nem vonhatók vissza.",
+                                "tool_error_reporting": "Válassza ki, mennyi hibainformációt kapjon az ügynök egy sikertelen eszközhíváskor. A teljes részletek mindig naplózásra kerülnek a Home Assistantban.",
+                                "reasoning_loop_detection": "Leállítja a fordulót pontosan ismétlődő gondolatmenet esetén.",
+                                "reasoning_loop_repetitions": "A leállításhoz szükséges pontos ismétlések száma."
+                            }
+                        },
+                        "rolling_summary": {
+                            "name": "Gördülő összefoglaló",
+                            "data": {
+                                "context_compaction_target": "Tömörített prompt célértéke",
+                                "context_compaction_recent_turns": "Megőrzendő legutóbbi fordulók",
+                                "context_compaction_prompt": "Tömörítési utasítás"
+                            },
+                            "data_description": {
+                                "context_compaction_target": "Az összegzés és a megtartott korábbi előzmények célmérete tokenekben. A teljes kérésnek (az aktuális fordulónak és a tömörített tartalomnak) bele kell férnie a kontextuskorlátba.",
+                                "context_compaction_recent_turns": "A tömörítés után változatlanul megőrzendő teljes legutóbbi beszélgetési fordulók száma. Az eszközhívások és eredményeik együtt maradnak.",
+                                "context_compaction_prompt": "A korábbi beszélgetési előzmények összegzéséhez használt utasítások. Az átirat és a tokenkorlát külön kerül átadásra."
+                            }
+                        },
+                        "embeddings": {
+                            "name": "Beágyazások",
+                            "data": {
+                                "embedding_chunk_size": "Beágyazási darab legnagyobb mérete (becsült tokenek)",
+                                "context_recall_max_tokens": "Aktív visszahívott kontextus maximuma (becsült tokenek)",
+                                "context_recall_max_results": "Context_recall eredmények maximális száma",
+                                "context_recall_close_match_tolerance": "Hasonló emlékek tűrése"
+                            },
+                            "data_description": {
+                                "embedding_chunk_size": "Az egy beágyazási bemenetben elküldött becsült tokenek maximális száma ennél az ügynöknél.",
+                                "context_recall_max_tokens": "A modellkérésekben megtartott, beágyazásokból származó kontextus becsült tokenjeinek maximális összesített száma, beleértve az automatikus visszahívást, a context_recall eredményeit és a megtekintett pillanatképlapokat.",
+                                "context_recall_max_results": "A context_recall segítségével kérhető emlékek maximális száma. A modell kevesebbet is kérhet. Alapérték: 20.",
+                                "context_recall_close_match_tolerance": "Jelzi azokat a kizárt emlékeket, amelyek pontszáma ezen az eltérésen belül van a legalacsonyabb kiválasztott eredményhez képest. A kikapcsoláshoz hagyja üresen, a bekapcsoláshoz adjon meg 0-nál nagyobb számot. A pontszámtartomány az aktív embedding- vagy reranker-modelltől függ."
+                            }
+                        },
+                        "reranking": {
+                            "name": "Újrarangsorolás",
+                            "data": {
+                                "context_recall_rerank": "Visszahívás újrarangsorolásának engedélyezése",
+                                "context_recall_rerank_min_score": "Újrarangsoroló minimális relevanciapontszáma",
+                                "context_recall_rerank_max_candidate_tokens": "Újrarangsoroló jelölt maximális mérete (becsült tokenek)"
+                            },
+                            "data_description": {
+                                "context_recall_rerank": "Újrarangsorolja a beágyazásokkal kiválasztott jelölteket visszaadás vagy automatikus beillesztés előtt.",
+                                "context_recall_rerank_min_score": "Elveti az ennél alacsonyabb pontszámú eredményeket. Hagyja üresen az összes elfogadásához. A tartomány az újrarangsoroló modelltől függ.",
+                                "context_recall_rerank_max_candidate_tokens": "Az újrarangsorolónak küldött minden egyező beágyazási rész becsült maximális tokenje. Hagyja üresen a teljes rész elküldéséhez."
+                            }
+                        },
+                        "literal_search": {
+                            "name": "Szó szerinti keresés",
+                            "data": {
+                                "context_keyword_recall_max_tokens": "Szó szerinti felidézés oldalmérete (becsült tokenek)"
+                            },
+                            "data_description": {
+                                "context_keyword_recall_max_tokens": "A szó szerinti keresés egy oldalán visszaadott becsült tokenek maximális száma. A túlméretes találati üzenetek rendezett, szó szerinti részletekre lesznek bontva."
+                            }
+                        },
+                        "shared_context": {
+                            "name": "Megosztott kontextus és visszakeresés",
+                            "data": {
+                                "context_compaction_intra_turn": "Körön belüli kontextustömörítés engedélyezése",
+                                "embedding_history_retention": "Archivált beszélgetések megőrzése",
+                                "context_recall_snapshot_ttl_turns": "Visszahívási pillanatkép élettartama (körök)",
+                                "context_recall_snapshot_ttl_time": "Visszahívási pillanatkép élettartama (idő)",
+                                "clear_embedding_history": "Az ügynök tárolt archívumainak törlése mentéskor",
+                                "clear_intra_turn_embeddings": "Ideiglenes körön belüli kontextus törlése mentéskor"
+                            },
+                            "data_description": {
+                                "context_compaction_intra_turn": "Engedélyezi, hogy a kiválasztott kontextusstratégia csökkentse a befejezett eszközhívásokat egy aktív körön belül, ha a kérés egyébként túllépné a kontextusküszöböt.",
+                                "embedding_history_retention": "A szemantikus beágyazásalapú és a szó szerinti szöveges visszakeresés közös megőrzési ideje. Adjon meg pozitív egész számot m, h vagy d utótaggal.",
+                                "context_recall_snapshot_ttl_turns": "Azon következő felhasználói körök száma, amelyek alatt egy csonkolt visszahívási pillanatkép elérhető marad. Hagyja üresen a körök alapján történő lejárat letiltásához. A pillanatkép sikeres megtekintése visszaállítja az élettartamát.",
+                                "context_recall_snapshot_ttl_time": "A visszahívási pillanatkép elérhetőségének maximális ideje. Adjon meg pozitív egész számot, amelyet perc esetén m, óra esetén h, nap esetén d követ. Utótag nélkül napok értendők. A pillanatkép sikeres megtekintése visszaállítja ezt az élettartamot.",
+                                "clear_embedding_history": "Ez a művelet nem kerül mentésre. Eltávolítja az ügynök állandó archívumait.",
+                                "clear_intra_turn_embeddings": "Ez a művelet soha nem kerül mentésre beállításként. Kiválasztásakor az ügynök konfigurációjának mentésekor az ügynök összes ideiglenesen archivált, körön belüli kontextusa törlődik."
+                            }
+                        },
+                        "tool_pagination": {
+                            "name": "Eszközeredmények lapozása",
+                            "data": {
+                                "tool_result_pagination": "Nagy eszközeredmények lapozása",
+                                "tool_result_page_tokens": "Eredményoldal mérete (becsült tokenek)",
+                                "tool_result_ttl_turns": "Eszközpillanatkép élettartama (fordulók)",
+                                "tool_result_ttl_time": "Eszközpillanatkép élettartama (idő)"
+                            },
+                            "data_description": {
+                                "tool_result_pagination": "A nagy eszközeredmények tárolása a memóriában, hogy az ügynök kisebb oldalakon böngészhesse az eredményt.",
+                                "tool_result_page_tokens": "Oldalankénti legnagyobb becsült tokenszám, metaadatokkal együtt. A rendelkezésre álló kontextushoz kisebb oldalak készülhetnek.",
+                                "tool_result_ttl_turns": "A következő felhasználói fordulók pozitív száma. Üresen hagyva a fordulóalapú lejárat kikapcsol. Az eszközeredmények böngészése megújítja az élettartamot.",
+                                "tool_result_ttl_time": "Pozitív időtartam: m perc, h óra, d nap; utótag nélkül nap. Az eszközeredmények böngészése megújítja az élettartamot."
+                            }
+                        }
                     }
                 }
             }
@@ -278,64 +325,111 @@
                 "advanced": {
                     "title": "Advanced options",
                     "description": "Stored archived memories for this agent: {stored_memory_count}\nTemporary intra-turn memories for this agent: {temporary_memory_count}",
-                    "data": {
-                        "temperature": "Temperature",
-                        "top_p": "Top P",
-                        "reasoning_effort": "Reasoning effort",
-                        "service_tier": "Service tier",
-                        "shorten_tool_call_id": "Shorten tool call IDs",
-                        "tool_error_reporting": "Eszközhibák jelentése",
-                        "tool_result_pagination": "Nagy eszközeredmények lapozása",
-                        "tool_result_page_tokens": "Eredményoldal mérete (becsült tokenek)",
-                        "tool_result_ttl_turns": "Eszközpillanatkép élettartama (fordulók)",
-                        "tool_result_ttl_time": "Eszközpillanatkép élettartama (idő)",
-                        "context_compaction_target": "Tömörített prompt célértéke",
-                        "activity_history_turns": "Megőrzött tevékenységi körök",
-                        "reasoning_loop_detection": "Gondolatmeneti ciklusok észlelése",
-                        "reasoning_loop_repetitions": "Pontos ismétlések száma a leállításig",
-                        "context_compaction_intra_turn": "Körön belüli kontextustömörítés engedélyezése",
-                        "clear_embedding_history": "Az ügynök tárolt archívumainak törlése mentéskor",
-                        "clear_intra_turn_embeddings": "Ideiglenes körön belüli kontextus törlése mentéskor",
-                        "context_compaction_recent_turns": "Megőrzendő legutóbbi fordulók",
-                        "context_compaction_prompt": "Tömörítési utasítás",
-                        "context_keyword_recall_max_tokens": "Szó szerinti felidézés oldalmérete (becsült tokenek)",
-                        "embedding_chunk_size": "Beágyazási darab legnagyobb mérete (becsült tokenek)",
-                        "embedding_history_retention": "Archivált beszélgetések megőrzése",
-                        "context_recall_max_tokens": "Aktív visszahívott kontextus maximuma (becsült tokenek)",
-                        "context_recall_max_results": "Context_recall eredmények maximális száma",
-                        "context_recall_close_match_tolerance": "Hasonló emlékek tűrése",
-                        "context_recall_rerank": "Visszahívás újrarangsorolásának engedélyezése",
-                        "context_recall_rerank_min_score": "Újrarangsoroló minimális relevanciapontszáma",
-                        "context_recall_rerank_max_candidate_tokens": "Újrarangsoroló jelölt maximális mérete (becsült tokenek)",
-                        "context_recall_snapshot_ttl_turns": "Visszahívási pillanatkép élettartama (körök)",
-                        "context_recall_snapshot_ttl_time": "Visszahívási pillanatkép élettartama (idő)"
-                    },
-                    "data_description": {
-                        "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
-                        "reasoning_loop_detection": "Leállítja a fordulót pontosan ismétlődő gondolatmenet esetén.",
-                        "reasoning_loop_repetitions": "A leállításhoz szükséges pontos ismétlések száma.",
-                        "tool_error_reporting": "Válassza ki, mennyi hibainformációt kapjon az ügynök egy sikertelen eszközhíváskor. A teljes részletek mindig naplózásra kerülnek a Home Assistantban.",
-                        "tool_result_pagination": "A nagy eszközeredmények tárolása a memóriában, hogy az ügynök kisebb oldalakon böngészhesse az eredményt.",
-                        "tool_result_page_tokens": "Oldalankénti legnagyobb becsült tokenszám, metaadatokkal együtt. A rendelkezésre álló kontextushoz kisebb oldalak készülhetnek.",
-                        "tool_result_ttl_turns": "A következő felhasználói fordulók pozitív száma. Üresen hagyva a fordulóalapú lejárat kikapcsol. Az eszközeredmények böngészése megújítja az élettartamot.",
-                        "tool_result_ttl_time": "Pozitív időtartam: m perc, h óra, d nap; utótag nélkül nap. Az eszközeredmények böngészése megújítja az élettartamot.",
-                        "context_compaction_target": "Az összegzés és a megtartott korábbi előzmények célmérete tokenekben. A teljes kérésnek (az aktuális fordulónak és a tömörített tartalomnak) bele kell férnie a kontextuskorlátba.",
-                        "context_compaction_intra_turn": "Engedélyezi, hogy a kiválasztott kontextusstratégia csökkentse a befejezett eszközhívásokat egy aktív körön belül, ha a kérés egyébként túllépné a kontextusküszöböt.",
-                        "clear_embedding_history": "Ez a művelet nem kerül mentésre. Eltávolítja az ügynök állandó archívumait.",
-                        "clear_intra_turn_embeddings": "Ez a művelet soha nem kerül mentésre beállításként. Kiválasztásakor az ügynök konfigurációjának mentésekor az ügynök összes ideiglenesen archivált, körön belüli kontextusa törlődik.",
-                        "context_compaction_recent_turns": "A tömörítés után változatlanul megőrzendő teljes legutóbbi beszélgetési fordulók száma. Az eszközhívások és eredményeik együtt maradnak.",
-                        "context_compaction_prompt": "A korábbi beszélgetési előzmények összegzéséhez használt utasítások. Az átirat és a tokenkorlát külön kerül átadásra.",
-                        "context_keyword_recall_max_tokens": "A szó szerinti keresés egy oldalán visszaadott becsült tokenek maximális száma. A túlméretes találati üzenetek rendezett, szó szerinti részletekre lesznek bontva.",
-                        "embedding_chunk_size": "Az egy beágyazási bemenetben elküldött becsült tokenek maximális száma ennél az ügynöknél.",
-                        "embedding_history_retention": "A szemantikus beágyazásalapú és a szó szerinti szöveges visszakeresés közös megőrzési ideje. Adjon meg pozitív egész számot m, h vagy d utótaggal.",
-                        "context_recall_max_tokens": "A modellkérésekben megtartott, beágyazásokból származó kontextus becsült tokenjeinek maximális összesített száma, beleértve az automatikus visszahívást, a context_recall eredményeit és a megtekintett pillanatképlapokat.",
-                        "context_recall_max_results": "A context_recall segítségével kérhető emlékek maximális száma. A modell kevesebbet is kérhet. Alapérték: 20.",
-                        "context_recall_close_match_tolerance": "Jelzi azokat a kizárt emlékeket, amelyek pontszáma ezen az eltérésen belül van a legalacsonyabb kiválasztott eredményhez képest. A kikapcsoláshoz hagyja üresen, a bekapcsoláshoz adjon meg 0-nál nagyobb számot. A pontszámtartomány az aktív embedding- vagy reranker-modelltől függ.",
-                        "context_recall_rerank": "Újrarangsorolja a beágyazásokkal kiválasztott jelölteket visszaadás vagy automatikus beillesztés előtt.",
-                        "context_recall_rerank_min_score": "Elveti az ennél alacsonyabb pontszámú eredményeket. Hagyja üresen az összes elfogadásához. A tartomány az újrarangsoroló modelltől függ.",
-                        "context_recall_rerank_max_candidate_tokens": "Az újrarangsorolónak küldött minden egyező beágyazási rész becsült maximális tokenje. Hagyja üresen a teljes rész elküldéséhez.",
-                        "context_recall_snapshot_ttl_turns": "Azon következő felhasználói körök száma, amelyek alatt egy csonkolt visszahívási pillanatkép elérhető marad. Hagyja üresen a körök alapján történő lejárat letiltásához. A pillanatkép sikeres megtekintése visszaállítja az élettartamát.",
-                        "context_recall_snapshot_ttl_time": "A visszahívási pillanatkép elérhetőségének maximális ideje. Adjon meg pozitív egész számot, amelyet perc esetén m, óra esetén h, nap esetén d követ. Utótag nélkül napok értendők. A pillanatkép sikeres megtekintése visszaállítja ezt az élettartamot."
+                    "sections": {
+                        "model_config": {
+                            "name": "Modell- és ügynökbeállítások",
+                            "data": {
+                                "temperature": "Temperature",
+                                "top_p": "Top P",
+                                "reasoning_effort": "Reasoning effort",
+                                "service_tier": "Service tier",
+                                "shorten_tool_call_id": "Shorten tool call IDs",
+                                "tool_error_reporting": "Eszközhibák jelentése",
+                                "activity_history_turns": "Megőrzött tevékenységi körök",
+                                "reasoning_loop_detection": "Gondolatmeneti ciklusok észlelése",
+                                "reasoning_loop_repetitions": "Pontos ismétlések száma a leállításig"
+                            },
+                            "data_description": {
+                                "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                                "tool_error_reporting": "Válassza ki, mennyi hibainformációt kapjon az ügynök egy sikertelen eszközhíváskor. A teljes részletek mindig naplózásra kerülnek a Home Assistantban.",
+                                "reasoning_loop_detection": "Leállítja a fordulót pontosan ismétlődő gondolatmenet esetén.",
+                                "reasoning_loop_repetitions": "A leállításhoz szükséges pontos ismétlések száma."
+                            }
+                        },
+                        "rolling_summary": {
+                            "name": "Gördülő összefoglaló",
+                            "data": {
+                                "context_compaction_target": "Tömörített prompt célértéke",
+                                "context_compaction_recent_turns": "Megőrzendő legutóbbi fordulók",
+                                "context_compaction_prompt": "Tömörítési utasítás"
+                            },
+                            "data_description": {
+                                "context_compaction_target": "Az összegzés és a megtartott korábbi előzmények célmérete tokenekben. A teljes kérésnek (az aktuális fordulónak és a tömörített tartalomnak) bele kell férnie a kontextuskorlátba.",
+                                "context_compaction_recent_turns": "A tömörítés után változatlanul megőrzendő teljes legutóbbi beszélgetési fordulók száma. Az eszközhívások és eredményeik együtt maradnak.",
+                                "context_compaction_prompt": "A korábbi beszélgetési előzmények összegzéséhez használt utasítások. Az átirat és a tokenkorlát külön kerül átadásra."
+                            }
+                        },
+                        "embeddings": {
+                            "name": "Beágyazások",
+                            "data": {
+                                "embedding_chunk_size": "Beágyazási darab legnagyobb mérete (becsült tokenek)",
+                                "context_recall_max_tokens": "Aktív visszahívott kontextus maximuma (becsült tokenek)",
+                                "context_recall_max_results": "Context_recall eredmények maximális száma",
+                                "context_recall_close_match_tolerance": "Hasonló emlékek tűrése"
+                            },
+                            "data_description": {
+                                "embedding_chunk_size": "Az egy beágyazási bemenetben elküldött becsült tokenek maximális száma ennél az ügynöknél.",
+                                "context_recall_max_tokens": "A modellkérésekben megtartott, beágyazásokból származó kontextus becsült tokenjeinek maximális összesített száma, beleértve az automatikus visszahívást, a context_recall eredményeit és a megtekintett pillanatképlapokat.",
+                                "context_recall_max_results": "A context_recall segítségével kérhető emlékek maximális száma. A modell kevesebbet is kérhet. Alapérték: 20.",
+                                "context_recall_close_match_tolerance": "Jelzi azokat a kizárt emlékeket, amelyek pontszáma ezen az eltérésen belül van a legalacsonyabb kiválasztott eredményhez képest. A kikapcsoláshoz hagyja üresen, a bekapcsoláshoz adjon meg 0-nál nagyobb számot. A pontszámtartomány az aktív embedding- vagy reranker-modelltől függ."
+                            }
+                        },
+                        "reranking": {
+                            "name": "Újrarangsorolás",
+                            "data": {
+                                "context_recall_rerank": "Visszahívás újrarangsorolásának engedélyezése",
+                                "context_recall_rerank_min_score": "Újrarangsoroló minimális relevanciapontszáma",
+                                "context_recall_rerank_max_candidate_tokens": "Újrarangsoroló jelölt maximális mérete (becsült tokenek)"
+                            },
+                            "data_description": {
+                                "context_recall_rerank": "Újrarangsorolja a beágyazásokkal kiválasztott jelölteket visszaadás vagy automatikus beillesztés előtt.",
+                                "context_recall_rerank_min_score": "Elveti az ennél alacsonyabb pontszámú eredményeket. Hagyja üresen az összes elfogadásához. A tartomány az újrarangsoroló modelltől függ.",
+                                "context_recall_rerank_max_candidate_tokens": "Az újrarangsorolónak küldött minden egyező beágyazási rész becsült maximális tokenje. Hagyja üresen a teljes rész elküldéséhez."
+                            }
+                        },
+                        "literal_search": {
+                            "name": "Szó szerinti keresés",
+                            "data": {
+                                "context_keyword_recall_max_tokens": "Szó szerinti felidézés oldalmérete (becsült tokenek)"
+                            },
+                            "data_description": {
+                                "context_keyword_recall_max_tokens": "A szó szerinti keresés egy oldalán visszaadott becsült tokenek maximális száma. A túlméretes találati üzenetek rendezett, szó szerinti részletekre lesznek bontva."
+                            }
+                        },
+                        "shared_context": {
+                            "name": "Megosztott kontextus és visszakeresés",
+                            "data": {
+                                "context_compaction_intra_turn": "Körön belüli kontextustömörítés engedélyezése",
+                                "embedding_history_retention": "Archivált beszélgetések megőrzése",
+                                "context_recall_snapshot_ttl_turns": "Visszahívási pillanatkép élettartama (körök)",
+                                "context_recall_snapshot_ttl_time": "Visszahívási pillanatkép élettartama (idő)",
+                                "clear_embedding_history": "Az ügynök tárolt archívumainak törlése mentéskor",
+                                "clear_intra_turn_embeddings": "Ideiglenes körön belüli kontextus törlése mentéskor"
+                            },
+                            "data_description": {
+                                "context_compaction_intra_turn": "Engedélyezi, hogy a kiválasztott kontextusstratégia csökkentse a befejezett eszközhívásokat egy aktív körön belül, ha a kérés egyébként túllépné a kontextusküszöböt.",
+                                "embedding_history_retention": "A szemantikus beágyazásalapú és a szó szerinti szöveges visszakeresés közös megőrzési ideje. Adjon meg pozitív egész számot m, h vagy d utótaggal.",
+                                "context_recall_snapshot_ttl_turns": "Azon következő felhasználói körök száma, amelyek alatt egy csonkolt visszahívási pillanatkép elérhető marad. Hagyja üresen a körök alapján történő lejárat letiltásához. A pillanatkép sikeres megtekintése visszaállítja az élettartamát.",
+                                "context_recall_snapshot_ttl_time": "A visszahívási pillanatkép elérhetőségének maximális ideje. Adjon meg pozitív egész számot, amelyet perc esetén m, óra esetén h, nap esetén d követ. Utótag nélkül napok értendők. A pillanatkép sikeres megtekintése visszaállítja ezt az élettartamot.",
+                                "clear_embedding_history": "Ez a művelet nem kerül mentésre. Eltávolítja az ügynök állandó archívumait.",
+                                "clear_intra_turn_embeddings": "Ez a művelet soha nem kerül mentésre beállításként. Kiválasztásakor az ügynök konfigurációjának mentésekor az ügynök összes ideiglenesen archivált, körön belüli kontextusa törlődik."
+                            }
+                        },
+                        "tool_pagination": {
+                            "name": "Eszközeredmények lapozása",
+                            "data": {
+                                "tool_result_pagination": "Nagy eszközeredmények lapozása",
+                                "tool_result_page_tokens": "Eredményoldal mérete (becsült tokenek)",
+                                "tool_result_ttl_turns": "Eszközpillanatkép élettartama (fordulók)",
+                                "tool_result_ttl_time": "Eszközpillanatkép élettartama (idő)"
+                            },
+                            "data_description": {
+                                "tool_result_pagination": "A nagy eszközeredmények tárolása a memóriában, hogy az ügynök kisebb oldalakon böngészhesse az eredményt.",
+                                "tool_result_page_tokens": "Oldalankénti legnagyobb becsült tokenszám, metaadatokkal együtt. A rendelkezésre álló kontextushoz kisebb oldalak készülhetnek.",
+                                "tool_result_ttl_turns": "A következő felhasználói fordulók pozitív száma. Üresen hagyva a fordulóalapú lejárat kikapcsol. Az eszközeredmények böngészése megújítja az élettartamot.",
+                                "tool_result_ttl_time": "Pozitív időtartam: m perc, h óra, d nap; utótag nélkül nap. Az eszközeredmények böngészése megújítja az élettartamot."
+                            }
+                        }
                     }
                 }
             }

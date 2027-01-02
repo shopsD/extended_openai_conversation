@@ -184,66 +184,113 @@
                 "advanced": {
                     "title": "Advanced Options",
                     "description": "Stored archived memories for this agent: {stored_memory_count}\nTemporary intra-turn memories for this agent: {temporary_memory_count}",
-                    "data": {
-                        "temperature": "Temperatuur",
-                        "top_p": "Top P",
-                        "reasoning_effort": "Reasoning effort",
-                        "service_tier": "Service tier",
-                        "shorten_tool_call_id": "Shorten tool call IDs",
-                        "cancel_active_conversation": "Actieve beurt annuleren bij een nieuw bericht",
-                        "tool_error_reporting": "Rapportage van toolfouten",
-                        "tool_result_pagination": "Grote toolresultaten pagineren",
-                        "tool_result_page_tokens": "Paginagrootte toolresultaten (geschatte tokens)",
-                        "tool_result_ttl_turns": "Levensduur toolresultaatsnapshots (beurten)",
-                        "tool_result_ttl_time": "Levensduur toolresultaatsnapshots (tijd)",
-                        "context_compaction_target": "Doel voor gecompacteerde prompt",
-                        "activity_history_turns": "Bewaarde activiteitenbeurten",
-                        "reasoning_loop_detection": "Redeneerlussen detecteren",
-                        "reasoning_loop_repetitions": "Exacte herhalingen vóór stoppen",
-                        "context_compaction_intra_turn": "Contextcompactie binnen één beurt inschakelen",
-                        "clear_embedding_history": "Opgeslagen archieven van deze agent wissen bij opslaan",
-                        "clear_intra_turn_embeddings": "Tijdelijke context binnen de beurt wissen bij opslaan",
-                        "context_compaction_recent_turns": "Recente beurten om te behouden",
-                        "context_compaction_prompt": "Compactieprompt",
-                        "context_keyword_recall_max_tokens": "Paginagrootte voor letterlijke herinnering (geschatte tokens)",
-                        "embedding_chunk_size": "Maximale grootte van embeddingsegment (geschatte tokens)",
-                        "embedding_history_retention": "Bewaartermijn gearchiveerde gesprekken",
-                        "context_recall_max_tokens": "Maximale actieve opgehaalde context (geschatte tokens)",
-                        "context_recall_max_results": "Maximaal aantal context_recall-resultaten",
-                        "context_recall_close_match_tolerance": "Tolerantie voor vergelijkbare herinneringen",
-                        "context_recall_rerank": "Herordening van herinneringen inschakelen",
-                        "context_recall_rerank_min_score": "Minimale relevantiescore van reranker",
-                        "context_recall_rerank_max_candidate_tokens": "Maximale grootte reranker-kandidaat (geschatte tokens)",
-                        "context_recall_snapshot_ttl_turns": "Levensduur van ophaalsnapshot (beurten)",
-                        "context_recall_snapshot_ttl_time": "Levensduur van ophaalsnapshot (tijd)"
-                    },
-                    "data_description": {
-                        "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
-                        "reasoning_loop_detection": "Stopt de beurt wanneer redenering letterlijk wordt herhaald.",
-                        "reasoning_loop_repetitions": "Aantal exacte herhalingen voordat de beurt stopt.",
-                        "cancel_active_conversation": "Sta toe dat een nieuw bericht in hetzelfde gesprek de actieve beurt annuleert en vervangt. Reeds voltooide acties en toolaanroepen kunnen niet ongedaan worden gemaakt.",
-                        "tool_error_reporting": "Kies hoeveel foutinformatie aan de agent wordt teruggestuurd wanneer een toolaanroep mislukt. Volledige details worden altijd in Home Assistant vastgelegd.",
-                        "tool_result_pagination": "Bewaar grote toolresultaten in het geheugen en laat de agent het resultaat in kleinere pagina’s bekijken.",
-                        "tool_result_page_tokens": "Maximaal geschat aantal tokens per pagina, inclusief metadata. Pagina’s kunnen kleiner worden om binnen de beschikbare context te passen.",
-                        "tool_result_ttl_turns": "Positief aantal volgende gebruikersbeurten. Laat leeg om verloop op basis van beurten uit te schakelen. Het bekijken van toolresultaten vernieuwt de levensduur.",
-                        "tool_result_ttl_time": "Positieve duur: m voor minuten, h voor uren, d voor dagen; zonder achtervoegsel gelden dagen. Het bekijken van toolresultaten vernieuwt de levensduur.",
-                        "context_compaction_target": "Doelgrootte in tokens voor de samenvatting en de bewaarde eerdere gespreksgeschiedenis. Het volledige verzoek (de huidige beurt en de gecompacteerde inhoud) moet binnen de contextlimiet passen.",
-                        "context_compaction_intra_turn": "Staat toe dat de geselecteerde contextstrategie voltooide toolaanroepen tijdens een actieve beurt verkleint wanneer het verzoek anders de contextdrempel zou overschrijden.",
-                        "clear_embedding_history": "Deze actie wordt niet opgeslagen. De permanente archieven van deze agent worden verwijderd.",
-                        "clear_intra_turn_embeddings": "Deze actie wordt nooit als instelling opgeslagen. Wanneer deze is geselecteerd, wordt alle tijdelijk gearchiveerde context binnen de beurt van deze agent verwijderd wanneer de agentconfiguratie wordt opgeslagen.",
-                        "context_compaction_recent_turns": "Aantal volledige recente gespreksbeurten dat na compactie ongewijzigd blijft. Toolaanroepen en resultaten blijven bij elkaar.",
-                        "context_compaction_prompt": "Instructies voor het samenvatten van oudere gespreksgeschiedenis. Het transcript en de tokenlimiet worden afzonderlijk aangeleverd.",
-                        "context_keyword_recall_max_tokens": "Maximaal aantal geschatte tokens per pagina met letterlijke zoekresultaten. Te grote overeenkomende berichten worden opgesplitst in geordende, letterlijke fragmenten.",
-                        "embedding_chunk_size": "Maximaal geschat aantal tokens per embeddinginvoer voor deze agent.",
-                        "embedding_history_retention": "Gedeelde bewaartermijn voor semantisch ophalen met embeddings en letterlijk tekstzoeken. Voer een positief geheel getal in gevolgd door m, h of d.",
-                        "context_recall_max_tokens": "Maximaal geschat totaal aantal tokens aan uit embeddings afgeleide context dat in een modelaanvraag wordt behouden, inclusief automatisch ophalen, context_recall-resultaten en bekeken snapshotpagina’s.",
-                        "context_recall_max_results": "Maximaal aantal herinneringen dat het model via context_recall mag opvragen. Het model mag er minder opvragen. Standaard 20.",
-                        "context_recall_close_match_tolerance": "Meld uitgesloten herinneringen waarvan de score binnen deze afstand van het laagst geselecteerde resultaat ligt. Laat leeg om uit te schakelen. Voer een getal groter dan 0 in om in te schakelen. Scorebereiken hangen af van het actieve embedding- of rerankermodel.",
-                        "context_recall_rerank": "Rangschikt door embeddings geselecteerde kandidaten opnieuw voordat ze worden teruggegeven of automatisch ingevoegd.",
-                        "context_recall_rerank_min_score": "Verwijder resultaten onder deze score. Laat leeg om alles te accepteren. Het scorebereik hangt af van het reranker-model.",
-                        "context_recall_rerank_max_candidate_tokens": "Maximaal geschat aantal tokens van elk overeenkomend embeddingfragment dat naar de reranker wordt gestuurd. Laat leeg voor het volledige fragment.",
-                        "context_recall_snapshot_ttl_turns": "Aantal volgende gebruikersbeurten waarin een afgekapt ophaalsnapshot beschikbaar blijft. Laat leeg om verval op basis van beurten uit te schakelen. Het succesvol bekijken van het snapshot stelt de levensduur opnieuw in.",
-                        "context_recall_snapshot_ttl_time": "Maximale tijd dat een ophaalsnapshot beschikbaar blijft. Voer een positief geheel getal in, gevolgd door m voor minuten, h voor uren of d voor dagen. Zonder achtervoegsel worden dagen gebruikt. Het succesvol bekijken van het snapshot stelt deze levensduur opnieuw in."
+                    "sections": {
+                        "model_config": {
+                            "name": "Model- en agentinstellingen",
+                            "data": {
+                                "temperature": "Temperatuur",
+                                "top_p": "Top P",
+                                "reasoning_effort": "Reasoning effort",
+                                "service_tier": "Service tier",
+                                "shorten_tool_call_id": "Shorten tool call IDs",
+                                "cancel_active_conversation": "Actieve beurt annuleren bij een nieuw bericht",
+                                "tool_error_reporting": "Rapportage van toolfouten",
+                                "activity_history_turns": "Bewaarde activiteitenbeurten",
+                                "reasoning_loop_detection": "Redeneerlussen detecteren",
+                                "reasoning_loop_repetitions": "Exacte herhalingen vóór stoppen"
+                            },
+                            "data_description": {
+                                "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                                "cancel_active_conversation": "Sta toe dat een nieuw bericht in hetzelfde gesprek de actieve beurt annuleert en vervangt. Reeds voltooide acties en toolaanroepen kunnen niet ongedaan worden gemaakt.",
+                                "tool_error_reporting": "Kies hoeveel foutinformatie aan de agent wordt teruggestuurd wanneer een toolaanroep mislukt. Volledige details worden altijd in Home Assistant vastgelegd.",
+                                "reasoning_loop_detection": "Stopt de beurt wanneer redenering letterlijk wordt herhaald.",
+                                "reasoning_loop_repetitions": "Aantal exacte herhalingen voordat de beurt stopt."
+                            }
+                        },
+                        "rolling_summary": {
+                            "name": "Doorlopende samenvatting",
+                            "data": {
+                                "context_compaction_target": "Doel voor gecompacteerde prompt",
+                                "context_compaction_recent_turns": "Recente beurten om te behouden",
+                                "context_compaction_prompt": "Compactieprompt"
+                            },
+                            "data_description": {
+                                "context_compaction_target": "Doelgrootte in tokens voor de samenvatting en de bewaarde eerdere gespreksgeschiedenis. Het volledige verzoek (de huidige beurt en de gecompacteerde inhoud) moet binnen de contextlimiet passen.",
+                                "context_compaction_recent_turns": "Aantal volledige recente gespreksbeurten dat na compactie ongewijzigd blijft. Toolaanroepen en resultaten blijven bij elkaar.",
+                                "context_compaction_prompt": "Instructies voor het samenvatten van oudere gespreksgeschiedenis. Het transcript en de tokenlimiet worden afzonderlijk aangeleverd."
+                            }
+                        },
+                        "embeddings": {
+                            "name": "Embeddings",
+                            "data": {
+                                "embedding_chunk_size": "Maximale grootte van embeddingsegment (geschatte tokens)",
+                                "context_recall_max_tokens": "Maximale actieve opgehaalde context (geschatte tokens)",
+                                "context_recall_max_results": "Maximaal aantal context_recall-resultaten",
+                                "context_recall_close_match_tolerance": "Tolerantie voor vergelijkbare herinneringen"
+                            },
+                            "data_description": {
+                                "embedding_chunk_size": "Maximaal geschat aantal tokens per embeddinginvoer voor deze agent.",
+                                "context_recall_max_tokens": "Maximaal geschat totaal aantal tokens aan uit embeddings afgeleide context dat in een modelaanvraag wordt behouden, inclusief automatisch ophalen, context_recall-resultaten en bekeken snapshotpagina’s.",
+                                "context_recall_max_results": "Maximaal aantal herinneringen dat het model via context_recall mag opvragen. Het model mag er minder opvragen. Standaard 20.",
+                                "context_recall_close_match_tolerance": "Meld uitgesloten herinneringen waarvan de score binnen deze afstand van het laagst geselecteerde resultaat ligt. Laat leeg om uit te schakelen. Voer een getal groter dan 0 in om in te schakelen. Scorebereiken hangen af van het actieve embedding- of rerankermodel."
+                            }
+                        },
+                        "reranking": {
+                            "name": "Herschikken",
+                            "data": {
+                                "context_recall_rerank": "Herordening van herinneringen inschakelen",
+                                "context_recall_rerank_min_score": "Minimale relevantiescore van reranker",
+                                "context_recall_rerank_max_candidate_tokens": "Maximale grootte reranker-kandidaat (geschatte tokens)"
+                            },
+                            "data_description": {
+                                "context_recall_rerank": "Rangschikt door embeddings geselecteerde kandidaten opnieuw voordat ze worden teruggegeven of automatisch ingevoegd.",
+                                "context_recall_rerank_min_score": "Verwijder resultaten onder deze score. Laat leeg om alles te accepteren. Het scorebereik hangt af van het reranker-model.",
+                                "context_recall_rerank_max_candidate_tokens": "Maximaal geschat aantal tokens van elk overeenkomend embeddingfragment dat naar de reranker wordt gestuurd. Laat leeg voor het volledige fragment."
+                            }
+                        },
+                        "literal_search": {
+                            "name": "Letterlijk zoeken",
+                            "data": {
+                                "context_keyword_recall_max_tokens": "Paginagrootte voor letterlijke herinnering (geschatte tokens)"
+                            },
+                            "data_description": {
+                                "context_keyword_recall_max_tokens": "Maximaal aantal geschatte tokens per pagina met letterlijke zoekresultaten. Te grote overeenkomende berichten worden opgesplitst in geordende, letterlijke fragmenten."
+                            }
+                        },
+                        "shared_context": {
+                            "name": "Gedeelde context en herinneringen",
+                            "data": {
+                                "context_compaction_intra_turn": "Contextcompactie binnen één beurt inschakelen",
+                                "embedding_history_retention": "Bewaartermijn gearchiveerde gesprekken",
+                                "context_recall_snapshot_ttl_turns": "Levensduur van ophaalsnapshot (beurten)",
+                                "context_recall_snapshot_ttl_time": "Levensduur van ophaalsnapshot (tijd)",
+                                "clear_embedding_history": "Opgeslagen archieven van deze agent wissen bij opslaan",
+                                "clear_intra_turn_embeddings": "Tijdelijke context binnen de beurt wissen bij opslaan"
+                            },
+                            "data_description": {
+                                "context_compaction_intra_turn": "Staat toe dat de geselecteerde contextstrategie voltooide toolaanroepen tijdens een actieve beurt verkleint wanneer het verzoek anders de contextdrempel zou overschrijden.",
+                                "embedding_history_retention": "Gedeelde bewaartermijn voor semantisch ophalen met embeddings en letterlijk tekstzoeken. Voer een positief geheel getal in gevolgd door m, h of d.",
+                                "context_recall_snapshot_ttl_turns": "Aantal volgende gebruikersbeurten waarin een afgekapt ophaalsnapshot beschikbaar blijft. Laat leeg om verval op basis van beurten uit te schakelen. Het succesvol bekijken van het snapshot stelt de levensduur opnieuw in.",
+                                "context_recall_snapshot_ttl_time": "Maximale tijd dat een ophaalsnapshot beschikbaar blijft. Voer een positief geheel getal in, gevolgd door m voor minuten, h voor uren of d voor dagen. Zonder achtervoegsel worden dagen gebruikt. Het succesvol bekijken van het snapshot stelt deze levensduur opnieuw in.",
+                                "clear_embedding_history": "Deze actie wordt niet opgeslagen. De permanente archieven van deze agent worden verwijderd.",
+                                "clear_intra_turn_embeddings": "Deze actie wordt nooit als instelling opgeslagen. Wanneer deze is geselecteerd, wordt alle tijdelijk gearchiveerde context binnen de beurt van deze agent verwijderd wanneer de agentconfiguratie wordt opgeslagen."
+                            }
+                        },
+                        "tool_pagination": {
+                            "name": "Paginering van toolresultaten",
+                            "data": {
+                                "tool_result_pagination": "Grote toolresultaten pagineren",
+                                "tool_result_page_tokens": "Paginagrootte toolresultaten (geschatte tokens)",
+                                "tool_result_ttl_turns": "Levensduur toolresultaatsnapshots (beurten)",
+                                "tool_result_ttl_time": "Levensduur toolresultaatsnapshots (tijd)"
+                            },
+                            "data_description": {
+                                "tool_result_pagination": "Bewaar grote toolresultaten in het geheugen en laat de agent het resultaat in kleinere pagina’s bekijken.",
+                                "tool_result_page_tokens": "Maximaal geschat aantal tokens per pagina, inclusief metadata. Pagina’s kunnen kleiner worden om binnen de beschikbare context te passen.",
+                                "tool_result_ttl_turns": "Positief aantal volgende gebruikersbeurten. Laat leeg om verloop op basis van beurten uit te schakelen. Het bekijken van toolresultaten vernieuwt de levensduur.",
+                                "tool_result_ttl_time": "Positieve duur: m voor minuten, h voor uren, d voor dagen; zonder achtervoegsel gelden dagen. Het bekijken van toolresultaten vernieuwt de levensduur."
+                            }
+                        }
                     }
                 }
             }
@@ -278,64 +325,111 @@
                 "advanced": {
                     "title": "Advanced options",
                     "description": "Stored archived memories for this agent: {stored_memory_count}\nTemporary intra-turn memories for this agent: {temporary_memory_count}",
-                    "data": {
-                        "temperature": "Temperature",
-                        "top_p": "Top P",
-                        "reasoning_effort": "Reasoning effort",
-                        "service_tier": "Service tier",
-                        "shorten_tool_call_id": "Shorten tool call IDs",
-                        "tool_error_reporting": "Rapportage van toolfouten",
-                        "tool_result_pagination": "Grote toolresultaten pagineren",
-                        "tool_result_page_tokens": "Paginagrootte toolresultaten (geschatte tokens)",
-                        "tool_result_ttl_turns": "Levensduur toolresultaatsnapshots (beurten)",
-                        "tool_result_ttl_time": "Levensduur toolresultaatsnapshots (tijd)",
-                        "context_compaction_target": "Doel voor gecompacteerde prompt",
-                        "activity_history_turns": "Bewaarde activiteitenbeurten",
-                        "reasoning_loop_detection": "Redeneerlussen detecteren",
-                        "reasoning_loop_repetitions": "Exacte herhalingen vóór stoppen",
-                        "context_compaction_intra_turn": "Contextcompactie binnen één beurt inschakelen",
-                        "clear_embedding_history": "Opgeslagen archieven van deze agent wissen bij opslaan",
-                        "clear_intra_turn_embeddings": "Tijdelijke context binnen de beurt wissen bij opslaan",
-                        "context_compaction_recent_turns": "Recente beurten om te behouden",
-                        "context_compaction_prompt": "Compactieprompt",
-                        "context_keyword_recall_max_tokens": "Paginagrootte voor letterlijke herinnering (geschatte tokens)",
-                        "embedding_chunk_size": "Maximale grootte van embeddingsegment (geschatte tokens)",
-                        "embedding_history_retention": "Bewaartermijn gearchiveerde gesprekken",
-                        "context_recall_max_tokens": "Maximale actieve opgehaalde context (geschatte tokens)",
-                        "context_recall_max_results": "Maximaal aantal context_recall-resultaten",
-                        "context_recall_close_match_tolerance": "Tolerantie voor vergelijkbare herinneringen",
-                        "context_recall_rerank": "Herordening van herinneringen inschakelen",
-                        "context_recall_rerank_min_score": "Minimale relevantiescore van reranker",
-                        "context_recall_rerank_max_candidate_tokens": "Maximale grootte reranker-kandidaat (geschatte tokens)",
-                        "context_recall_snapshot_ttl_turns": "Levensduur van ophaalsnapshot (beurten)",
-                        "context_recall_snapshot_ttl_time": "Levensduur van ophaalsnapshot (tijd)"
-                    },
-                    "data_description": {
-                        "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
-                        "reasoning_loop_detection": "Stopt de beurt wanneer redenering letterlijk wordt herhaald.",
-                        "reasoning_loop_repetitions": "Aantal exacte herhalingen voordat de beurt stopt.",
-                        "tool_error_reporting": "Kies hoeveel foutinformatie aan de agent wordt teruggestuurd wanneer een toolaanroep mislukt. Volledige details worden altijd in Home Assistant vastgelegd.",
-                        "tool_result_pagination": "Bewaar grote toolresultaten in het geheugen en laat de agent het resultaat in kleinere pagina’s bekijken.",
-                        "tool_result_page_tokens": "Maximaal geschat aantal tokens per pagina, inclusief metadata. Pagina’s kunnen kleiner worden om binnen de beschikbare context te passen.",
-                        "tool_result_ttl_turns": "Positief aantal volgende gebruikersbeurten. Laat leeg om verloop op basis van beurten uit te schakelen. Het bekijken van toolresultaten vernieuwt de levensduur.",
-                        "tool_result_ttl_time": "Positieve duur: m voor minuten, h voor uren, d voor dagen; zonder achtervoegsel gelden dagen. Het bekijken van toolresultaten vernieuwt de levensduur.",
-                        "context_compaction_target": "Doelgrootte in tokens voor de samenvatting en de bewaarde eerdere gespreksgeschiedenis. Het volledige verzoek (de huidige beurt en de gecompacteerde inhoud) moet binnen de contextlimiet passen.",
-                        "context_compaction_intra_turn": "Staat toe dat de geselecteerde contextstrategie voltooide toolaanroepen tijdens een actieve beurt verkleint wanneer het verzoek anders de contextdrempel zou overschrijden.",
-                        "clear_embedding_history": "Deze actie wordt niet opgeslagen. De permanente archieven van deze agent worden verwijderd.",
-                        "clear_intra_turn_embeddings": "Deze actie wordt nooit als instelling opgeslagen. Wanneer deze is geselecteerd, wordt alle tijdelijk gearchiveerde context binnen de beurt van deze agent verwijderd wanneer de agentconfiguratie wordt opgeslagen.",
-                        "context_compaction_recent_turns": "Aantal volledige recente gespreksbeurten dat na compactie ongewijzigd blijft. Toolaanroepen en resultaten blijven bij elkaar.",
-                        "context_compaction_prompt": "Instructies voor het samenvatten van oudere gespreksgeschiedenis. Het transcript en de tokenlimiet worden afzonderlijk aangeleverd.",
-                        "context_keyword_recall_max_tokens": "Maximaal aantal geschatte tokens per pagina met letterlijke zoekresultaten. Te grote overeenkomende berichten worden opgesplitst in geordende, letterlijke fragmenten.",
-                        "embedding_chunk_size": "Maximaal geschat aantal tokens per embeddinginvoer voor deze agent.",
-                        "embedding_history_retention": "Gedeelde bewaartermijn voor semantisch ophalen met embeddings en letterlijk tekstzoeken. Voer een positief geheel getal in gevolgd door m, h of d.",
-                        "context_recall_max_tokens": "Maximaal geschat totaal aantal tokens aan uit embeddings afgeleide context dat in een modelaanvraag wordt behouden, inclusief automatisch ophalen, context_recall-resultaten en bekeken snapshotpagina’s.",
-                        "context_recall_max_results": "Maximaal aantal herinneringen dat het model via context_recall mag opvragen. Het model mag er minder opvragen. Standaard 20.",
-                        "context_recall_close_match_tolerance": "Meld uitgesloten herinneringen waarvan de score binnen deze afstand van het laagst geselecteerde resultaat ligt. Laat leeg om uit te schakelen. Voer een getal groter dan 0 in om in te schakelen. Scorebereiken hangen af van het actieve embedding- of rerankermodel.",
-                        "context_recall_rerank": "Rangschikt door embeddings geselecteerde kandidaten opnieuw voordat ze worden teruggegeven of automatisch ingevoegd.",
-                        "context_recall_rerank_min_score": "Verwijder resultaten onder deze score. Laat leeg om alles te accepteren. Het scorebereik hangt af van het reranker-model.",
-                        "context_recall_rerank_max_candidate_tokens": "Maximaal geschat aantal tokens van elk overeenkomend embeddingfragment dat naar de reranker wordt gestuurd. Laat leeg voor het volledige fragment.",
-                        "context_recall_snapshot_ttl_turns": "Aantal volgende gebruikersbeurten waarin een afgekapt ophaalsnapshot beschikbaar blijft. Laat leeg om verval op basis van beurten uit te schakelen. Het succesvol bekijken van het snapshot stelt de levensduur opnieuw in.",
-                        "context_recall_snapshot_ttl_time": "Maximale tijd dat een ophaalsnapshot beschikbaar blijft. Voer een positief geheel getal in, gevolgd door m voor minuten, h voor uren of d voor dagen. Zonder achtervoegsel worden dagen gebruikt. Het succesvol bekijken van het snapshot stelt deze levensduur opnieuw in."
+                    "sections": {
+                        "model_config": {
+                            "name": "Model- en agentinstellingen",
+                            "data": {
+                                "temperature": "Temperature",
+                                "top_p": "Top P",
+                                "reasoning_effort": "Reasoning effort",
+                                "service_tier": "Service tier",
+                                "shorten_tool_call_id": "Shorten tool call IDs",
+                                "tool_error_reporting": "Rapportage van toolfouten",
+                                "activity_history_turns": "Bewaarde activiteitenbeurten",
+                                "reasoning_loop_detection": "Redeneerlussen detecteren",
+                                "reasoning_loop_repetitions": "Exacte herhalingen vóór stoppen"
+                            },
+                            "data_description": {
+                                "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                                "tool_error_reporting": "Kies hoeveel foutinformatie aan de agent wordt teruggestuurd wanneer een toolaanroep mislukt. Volledige details worden altijd in Home Assistant vastgelegd.",
+                                "reasoning_loop_detection": "Stopt de beurt wanneer redenering letterlijk wordt herhaald.",
+                                "reasoning_loop_repetitions": "Aantal exacte herhalingen voordat de beurt stopt."
+                            }
+                        },
+                        "rolling_summary": {
+                            "name": "Doorlopende samenvatting",
+                            "data": {
+                                "context_compaction_target": "Doel voor gecompacteerde prompt",
+                                "context_compaction_recent_turns": "Recente beurten om te behouden",
+                                "context_compaction_prompt": "Compactieprompt"
+                            },
+                            "data_description": {
+                                "context_compaction_target": "Doelgrootte in tokens voor de samenvatting en de bewaarde eerdere gespreksgeschiedenis. Het volledige verzoek (de huidige beurt en de gecompacteerde inhoud) moet binnen de contextlimiet passen.",
+                                "context_compaction_recent_turns": "Aantal volledige recente gespreksbeurten dat na compactie ongewijzigd blijft. Toolaanroepen en resultaten blijven bij elkaar.",
+                                "context_compaction_prompt": "Instructies voor het samenvatten van oudere gespreksgeschiedenis. Het transcript en de tokenlimiet worden afzonderlijk aangeleverd."
+                            }
+                        },
+                        "embeddings": {
+                            "name": "Embeddings",
+                            "data": {
+                                "embedding_chunk_size": "Maximale grootte van embeddingsegment (geschatte tokens)",
+                                "context_recall_max_tokens": "Maximale actieve opgehaalde context (geschatte tokens)",
+                                "context_recall_max_results": "Maximaal aantal context_recall-resultaten",
+                                "context_recall_close_match_tolerance": "Tolerantie voor vergelijkbare herinneringen"
+                            },
+                            "data_description": {
+                                "embedding_chunk_size": "Maximaal geschat aantal tokens per embeddinginvoer voor deze agent.",
+                                "context_recall_max_tokens": "Maximaal geschat totaal aantal tokens aan uit embeddings afgeleide context dat in een modelaanvraag wordt behouden, inclusief automatisch ophalen, context_recall-resultaten en bekeken snapshotpagina’s.",
+                                "context_recall_max_results": "Maximaal aantal herinneringen dat het model via context_recall mag opvragen. Het model mag er minder opvragen. Standaard 20.",
+                                "context_recall_close_match_tolerance": "Meld uitgesloten herinneringen waarvan de score binnen deze afstand van het laagst geselecteerde resultaat ligt. Laat leeg om uit te schakelen. Voer een getal groter dan 0 in om in te schakelen. Scorebereiken hangen af van het actieve embedding- of rerankermodel."
+                            }
+                        },
+                        "reranking": {
+                            "name": "Herschikken",
+                            "data": {
+                                "context_recall_rerank": "Herordening van herinneringen inschakelen",
+                                "context_recall_rerank_min_score": "Minimale relevantiescore van reranker",
+                                "context_recall_rerank_max_candidate_tokens": "Maximale grootte reranker-kandidaat (geschatte tokens)"
+                            },
+                            "data_description": {
+                                "context_recall_rerank": "Rangschikt door embeddings geselecteerde kandidaten opnieuw voordat ze worden teruggegeven of automatisch ingevoegd.",
+                                "context_recall_rerank_min_score": "Verwijder resultaten onder deze score. Laat leeg om alles te accepteren. Het scorebereik hangt af van het reranker-model.",
+                                "context_recall_rerank_max_candidate_tokens": "Maximaal geschat aantal tokens van elk overeenkomend embeddingfragment dat naar de reranker wordt gestuurd. Laat leeg voor het volledige fragment."
+                            }
+                        },
+                        "literal_search": {
+                            "name": "Letterlijk zoeken",
+                            "data": {
+                                "context_keyword_recall_max_tokens": "Paginagrootte voor letterlijke herinnering (geschatte tokens)"
+                            },
+                            "data_description": {
+                                "context_keyword_recall_max_tokens": "Maximaal aantal geschatte tokens per pagina met letterlijke zoekresultaten. Te grote overeenkomende berichten worden opgesplitst in geordende, letterlijke fragmenten."
+                            }
+                        },
+                        "shared_context": {
+                            "name": "Gedeelde context en herinneringen",
+                            "data": {
+                                "context_compaction_intra_turn": "Contextcompactie binnen één beurt inschakelen",
+                                "embedding_history_retention": "Bewaartermijn gearchiveerde gesprekken",
+                                "context_recall_snapshot_ttl_turns": "Levensduur van ophaalsnapshot (beurten)",
+                                "context_recall_snapshot_ttl_time": "Levensduur van ophaalsnapshot (tijd)",
+                                "clear_embedding_history": "Opgeslagen archieven van deze agent wissen bij opslaan",
+                                "clear_intra_turn_embeddings": "Tijdelijke context binnen de beurt wissen bij opslaan"
+                            },
+                            "data_description": {
+                                "context_compaction_intra_turn": "Staat toe dat de geselecteerde contextstrategie voltooide toolaanroepen tijdens een actieve beurt verkleint wanneer het verzoek anders de contextdrempel zou overschrijden.",
+                                "embedding_history_retention": "Gedeelde bewaartermijn voor semantisch ophalen met embeddings en letterlijk tekstzoeken. Voer een positief geheel getal in gevolgd door m, h of d.",
+                                "context_recall_snapshot_ttl_turns": "Aantal volgende gebruikersbeurten waarin een afgekapt ophaalsnapshot beschikbaar blijft. Laat leeg om verval op basis van beurten uit te schakelen. Het succesvol bekijken van het snapshot stelt de levensduur opnieuw in.",
+                                "context_recall_snapshot_ttl_time": "Maximale tijd dat een ophaalsnapshot beschikbaar blijft. Voer een positief geheel getal in, gevolgd door m voor minuten, h voor uren of d voor dagen. Zonder achtervoegsel worden dagen gebruikt. Het succesvol bekijken van het snapshot stelt deze levensduur opnieuw in.",
+                                "clear_embedding_history": "Deze actie wordt niet opgeslagen. De permanente archieven van deze agent worden verwijderd.",
+                                "clear_intra_turn_embeddings": "Deze actie wordt nooit als instelling opgeslagen. Wanneer deze is geselecteerd, wordt alle tijdelijk gearchiveerde context binnen de beurt van deze agent verwijderd wanneer de agentconfiguratie wordt opgeslagen."
+                            }
+                        },
+                        "tool_pagination": {
+                            "name": "Paginering van toolresultaten",
+                            "data": {
+                                "tool_result_pagination": "Grote toolresultaten pagineren",
+                                "tool_result_page_tokens": "Paginagrootte toolresultaten (geschatte tokens)",
+                                "tool_result_ttl_turns": "Levensduur toolresultaatsnapshots (beurten)",
+                                "tool_result_ttl_time": "Levensduur toolresultaatsnapshots (tijd)"
+                            },
+                            "data_description": {
+                                "tool_result_pagination": "Bewaar grote toolresultaten in het geheugen en laat de agent het resultaat in kleinere pagina’s bekijken.",
+                                "tool_result_page_tokens": "Maximaal geschat aantal tokens per pagina, inclusief metadata. Pagina’s kunnen kleiner worden om binnen de beschikbare context te passen.",
+                                "tool_result_ttl_turns": "Positief aantal volgende gebruikersbeurten. Laat leeg om verloop op basis van beurten uit te schakelen. Het bekijken van toolresultaten vernieuwt de levensduur.",
+                                "tool_result_ttl_time": "Positieve duur: m voor minuten, h voor uren, d voor dagen; zonder achtervoegsel gelden dagen. Het bekijken van toolresultaten vernieuwt de levensduur."
+                            }
+                        }
                     }
                 }
             }

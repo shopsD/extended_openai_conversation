@@ -39,7 +39,11 @@ async def test_tool_pagination_settings_exist_without_other_compaction(
     handler._get_entry = MagicMock(return_value=entry)
     handler.async_show_form = MagicMock(return_value={"type": "form"})
     await handler.async_step_advanced()
-    schema = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    sections = handler.async_show_form.call_args.kwargs["data_schema"].schema
+    pagination = next(
+        value for key, value in sections.items() if key.schema == "tool_pagination"
+    )
+    schema = pagination.schema.schema
     fields = {key.schema: key for key in schema}
     assert {
         CONF_TOOL_RESULT_PAGINATION,

@@ -334,67 +334,114 @@
         "advanced": {
           "title": "Advanced Options",
           "description": "Stored archived memories for this agent: {stored_memory_count}\nTemporary intra-turn memories for this agent: {temporary_memory_count}",
-          "data": {
-            "temperature": "Temperature",
-            "top_p": "Top P",
-            "reasoning_effort": "Reasoning effort",
-            "extra_body": "Extra body (JSON for OpenAI-compatible backends)",
-            "service_tier": "Service tier",
-            "shorten_tool_call_id": "Shorten tool call IDs",
-            "cancel_active_conversation": "Cancel active turn on new message",
-            "tool_error_reporting": "Tool error reporting",
-            "tool_result_pagination": "Paginate oversized tool results",
-            "tool_result_page_tokens": "Tool-result page size (estimated tokens)",
-            "tool_result_ttl_turns": "Tool-result snapshot lifetime (turns)",
-            "tool_result_ttl_time": "Tool-result snapshot lifetime (time)",
-            "context_compaction_target": "Compacted prompt target",
-            "activity_history_turns": "Activity history turns",
-            "reasoning_loop_detection": "Detect reasoning loops",
-            "reasoning_loop_repetitions": "Exact repetitions before stopping",
-            "context_compaction_intra_turn": "Enable intra-turn context compaction",
-            "clear_embedding_history": "Clear this agent's stored archived memories when saving",
-            "clear_intra_turn_embeddings": "Clear temporary intra-turn context when saving",
-            "context_compaction_recent_turns": "Recent turns to preserve",
-            "context_compaction_prompt": "Compaction prompt",
-            "embedding_chunk_size": "Maximum embedding chunk size (estimated tokens)",
-            "embedding_history_retention": "Archived conversation retention",
-            "context_keyword_recall_max_tokens": "Literal recall page size (estimated tokens)",
-            "context_recall_max_tokens": "Maximum active recalled context (estimated tokens)",
-            "context_recall_max_results": "Maximum context recall results",
-            "context_recall_close_match_tolerance": "Recall close-match tolerance",
-            "context_recall_rerank": "Enable recall reranking",
-            "context_recall_rerank_min_score": "Minimum reranker relevance score",
-            "context_recall_rerank_max_candidate_tokens": "Maximum reranker candidate size (estimated tokens)",
-            "context_recall_snapshot_ttl_turns": "Recall snapshot lifetime (turns)",
-            "context_recall_snapshot_ttl_time": "Recall snapshot lifetime (time)"
-          },
-          "data_description": {
-            "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
-            "reasoning_loop_detection": "Stop the turn when reasoning repeats verbatim.",
-            "reasoning_loop_repetitions": "Number of exact repetitions required to stop the turn.",
-            "cancel_active_conversation": "Allow a new message in the same conversation to cancel and replace the active turn. Actions and tool calls already completed by the cancelled turn cannot be undone.",
-            "tool_error_reporting": "Choose how much error information is returned to the agent when a tool call fails. Complete details are always logged in Home Assistant.",
-            "tool_result_pagination": "Keep oversized tool results in memory and let the agent browse the result as smaller pages.",
-            "tool_result_page_tokens": "Maximum estimated tokens per page, including metadata. Pages may be smaller to fit the available request context.",
-            "tool_result_ttl_turns": "Positive number of subsequent user turns. Leave blank to disable turn expiry. Browsing tool results resets the lifetime.",
-            "tool_result_ttl_time": "Positive duration: m for minutes, h for hours, d for days and no suffix means days. Browsing tool results resets the lifetime.",
-            "context_compaction_target": "Target size in tokens for the summary and retained earlier conversation. The full request (current turn and compacted output) must fit within the context threshold.",
-            "context_compaction_intra_turn": "Allow the selected context strategy to reduce completed tool-call exchanges during an active turn when the request would otherwise exceed the context threshold.",
-            "clear_embedding_history": "This action is never saved as a setting. When selected, this agent's persistent semantic and literal-recall archives are removed when the agent configuration is saved.",
-            "clear_intra_turn_embeddings": "This action is never saved as a setting. When selected, all temporary intra-turn archived context for this agent is removed when the agent configuration is saved.",
-            "context_compaction_recent_turns": "Number of complete recent conversation turns to keep verbatim after compaction.",
-            "context_compaction_prompt": "Instructions used to summarize older conversation history.",
-            "embedding_chunk_size": "Maximum estimated tokens sent in one embedding input for this agent. Choose a value below the embedding model's context limit because token counts vary by model.",
-            "embedding_history_retention": "Retention shared by semantic embedding and literal text recall archives. Enter a positive whole number followed by m for minutes, h for hours, or d for days. With no suffix, days are used. Examples: 10m, 5h, 50d, or 30.",
-            "context_keyword_recall_max_tokens": "Maximum estimated tokens returned on each literal-search page. Oversized matching messages are split into ordered verbatim fragments.",
-            "context_recall_max_tokens": "Maximum total estimated tokens of embedding-derived context retained in any model request, including automatic recall, context_recall results, and browsed snapshot pages.",
-            "context_recall_max_results": "Maximum number of memories the model may request from context_recall. The model may request fewer. Defaults to 20.",
-            "context_recall_close_match_tolerance": "Report excluded memories whose score is within this amount of the lowest selected result. Leave empty to disable. Enter a number greater than 0 to enable. Score ranges depend on the active embedding or reranker model.",
-            "context_recall_rerank": "Rerank embedding-selected recall candidates before returning or automatically injecting them.",
-            "context_recall_rerank_min_score": "Discard reranked results below this score. Leave empty to accept all results. Score ranges depend on the configured reranker model.",
-            "context_recall_rerank_max_candidate_tokens": "Maximum estimated tokens from each matched embedding chunk sent to the reranker. Leave empty to send the complete matched chunk.",
-            "context_recall_snapshot_ttl_turns": "Number of subsequent user turns for which a truncated recall snapshot remains available. Leave blank to disable turn-based expiry. Successfully browsing the snapshot resets its lifetime.",
-            "context_recall_snapshot_ttl_time": "Maximum time a recall snapshot remains available. Enter a positive whole number followed by m for minutes, h for hours, or d for days. With no suffix, days are used. Successfully browsing the snapshot resets this lifetime."
+          "sections": {
+            "model_config": {
+              "name": "Model and agent settings",
+              "data": {
+                "temperature": "Temperature",
+                "top_p": "Top P",
+                "reasoning_effort": "Reasoning effort",
+                "extra_body": "Extra body (JSON for OpenAI-compatible backends)",
+                "service_tier": "Service tier",
+                "shorten_tool_call_id": "Shorten tool call IDs",
+                "cancel_active_conversation": "Cancel active turn on new message",
+                "tool_error_reporting": "Tool error reporting",
+                "activity_history_turns": "Activity history turns",
+                "reasoning_loop_detection": "Detect reasoning loops",
+                "reasoning_loop_repetitions": "Exact repetitions before stopping"
+              },
+              "data_description": {
+                "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                "cancel_active_conversation": "Allow a new message in the same conversation to cancel and replace the active turn. Actions and tool calls already completed by the cancelled turn cannot be undone.",
+                "tool_error_reporting": "Choose how much error information is returned to the agent when a tool call fails. Complete details are always logged in Home Assistant.",
+                "reasoning_loop_detection": "Stop the turn when reasoning repeats verbatim.",
+                "reasoning_loop_repetitions": "Number of exact repetitions required to stop the turn."
+              }
+            },
+            "rolling_summary": {
+              "name": "Rolling summary",
+              "data": {
+                "context_compaction_target": "Compacted prompt target",
+                "context_compaction_recent_turns": "Recent turns to preserve",
+                "context_compaction_prompt": "Compaction prompt"
+              },
+              "data_description": {
+                "context_compaction_target": "Target size in tokens for the summary and retained earlier conversation. The full request (current turn and compacted output) must fit within the context threshold.",
+                "context_compaction_recent_turns": "Number of complete recent conversation turns to keep verbatim after compaction.",
+                "context_compaction_prompt": "Instructions used to summarize older conversation history."
+              }
+            },
+            "embeddings": {
+              "name": "Embeddings",
+              "data": {
+                "embedding_chunk_size": "Maximum embedding chunk size (estimated tokens)",
+                "context_recall_max_tokens": "Maximum active recalled context (estimated tokens)",
+                "context_recall_max_results": "Maximum context recall results",
+                "context_recall_close_match_tolerance": "Recall close-match tolerance"
+              },
+              "data_description": {
+                "embedding_chunk_size": "Maximum estimated tokens sent in one embedding input for this agent. Choose a value below the embedding model's context limit because token counts vary by model.",
+                "context_recall_max_tokens": "Maximum total estimated tokens of embedding-derived context retained in any model request, including automatic recall, context_recall results, and browsed snapshot pages.",
+                "context_recall_max_results": "Maximum number of memories the model may request from context_recall. The model may request fewer. Defaults to 20.",
+                "context_recall_close_match_tolerance": "Report excluded memories whose score is within this amount of the lowest selected result. Leave empty to disable. Enter a number greater than 0 to enable. Score ranges depend on the active embedding or reranker model."
+              }
+            },
+            "reranking": {
+              "name": "Reranking",
+              "data": {
+                "context_recall_rerank": "Enable recall reranking",
+                "context_recall_rerank_min_score": "Minimum reranker relevance score",
+                "context_recall_rerank_max_candidate_tokens": "Maximum reranker candidate size (estimated tokens)"
+              },
+              "data_description": {
+                "context_recall_rerank": "Rerank embedding-selected recall candidates before returning or automatically injecting them.",
+                "context_recall_rerank_min_score": "Discard reranked results below this score. Leave empty to accept all results. Score ranges depend on the configured reranker model.",
+                "context_recall_rerank_max_candidate_tokens": "Maximum estimated tokens from each matched embedding chunk sent to the reranker. Leave empty to send the complete matched chunk."
+              }
+            },
+            "literal_search": {
+              "name": "Literal search",
+              "data": {
+                "context_keyword_recall_max_tokens": "Literal recall page size (estimated tokens)"
+              },
+              "data_description": {
+                "context_keyword_recall_max_tokens": "Maximum estimated tokens returned on each literal-search page. Oversized matching messages are split into ordered verbatim fragments."
+              }
+            },
+            "shared_context": {
+              "name": "Shared context and recall",
+              "data": {
+                "context_compaction_intra_turn": "Enable intra-turn context compaction",
+                "embedding_history_retention": "Archived conversation retention",
+                "context_recall_snapshot_ttl_turns": "Recall snapshot lifetime (turns)",
+                "context_recall_snapshot_ttl_time": "Recall snapshot lifetime (time)",
+                "clear_embedding_history": "Clear this agent's stored archived memories when saving",
+                "clear_intra_turn_embeddings": "Clear temporary intra-turn context when saving"
+              },
+              "data_description": {
+                "context_compaction_intra_turn": "Allow the selected context strategy to reduce completed tool-call exchanges during an active turn when the request would otherwise exceed the context threshold.",
+                "embedding_history_retention": "Retention shared by semantic embedding and literal text recall archives. Enter a positive whole number followed by m for minutes, h for hours, or d for days. With no suffix, days are used. Examples: 10m, 5h, 50d, or 30.",
+                "context_recall_snapshot_ttl_turns": "Number of subsequent user turns for which a truncated recall snapshot remains available. Leave blank to disable turn-based expiry. Successfully browsing the snapshot resets its lifetime.",
+                "context_recall_snapshot_ttl_time": "Maximum time a recall snapshot remains available. Enter a positive whole number followed by m for minutes, h for hours, or d for days. With no suffix, days are used. Successfully browsing the snapshot resets this lifetime.",
+                "clear_embedding_history": "This action is never saved as a setting. When selected, this agent's persistent semantic and literal-recall archives are removed when the agent configuration is saved.",
+                "clear_intra_turn_embeddings": "This action is never saved as a setting. When selected, all temporary intra-turn archived context for this agent is removed when the agent configuration is saved."
+              }
+            },
+            "tool_pagination": {
+              "name": "Tool-result pagination",
+              "data": {
+                "tool_result_pagination": "Paginate oversized tool results",
+                "tool_result_page_tokens": "Tool-result page size (estimated tokens)",
+                "tool_result_ttl_turns": "Tool-result snapshot lifetime (turns)",
+                "tool_result_ttl_time": "Tool-result snapshot lifetime (time)"
+              },
+              "data_description": {
+                "tool_result_pagination": "Keep oversized tool results in memory and let the agent browse the result as smaller pages.",
+                "tool_result_page_tokens": "Maximum estimated tokens per page, including metadata. Pages may be smaller to fit the available request context.",
+                "tool_result_ttl_turns": "Positive number of subsequent user turns. Leave blank to disable turn expiry. Browsing tool results resets the lifetime.",
+                "tool_result_ttl_time": "Positive duration: m for minutes, h for hours, d for days and no suffix means days. Browsing tool results resets the lifetime."
+              }
+            }
           }
         }
       }
@@ -429,65 +476,112 @@
         "advanced": {
           "title": "Advanced options",
           "description": "Stored archived memories for this agent: {stored_memory_count}\nTemporary intra-turn memories for this agent: {temporary_memory_count}",
-          "data": {
-            "temperature": "Temperature",
-            "top_p": "Top P",
-            "reasoning_effort": "Reasoning effort",
-            "extra_body": "Extra body (JSON for OpenAI-compatible backends)",
-            "service_tier": "Service tier",
-            "shorten_tool_call_id": "Shorten tool call IDs",
-            "tool_error_reporting": "Tool error reporting",
-            "tool_result_pagination": "Paginate oversized tool results",
-            "tool_result_page_tokens": "Tool-result page size (estimated tokens)",
-            "tool_result_ttl_turns": "Tool-result snapshot lifetime (turns)",
-            "tool_result_ttl_time": "Tool-result snapshot lifetime (time)",
-            "context_compaction_target": "Compacted prompt target",
-            "activity_history_turns": "Activity history turns",
-            "reasoning_loop_detection": "Detect reasoning loops",
-            "reasoning_loop_repetitions": "Exact repetitions before stopping",
-            "context_compaction_intra_turn": "Enable intra-turn context compaction",
-            "clear_embedding_history": "Clear this agent's stored archived memories when saving",
-            "clear_intra_turn_embeddings": "Clear temporary intra-turn context when saving",
-            "context_compaction_recent_turns": "Recent turns to preserve",
-            "context_compaction_prompt": "Compaction prompt",
-            "embedding_chunk_size": "Maximum embedding chunk size (estimated tokens)",
-            "embedding_history_retention": "Archived conversation retention",
-            "context_keyword_recall_max_tokens": "Literal recall page size (estimated tokens)",
-            "context_recall_max_tokens": "Maximum active recalled context (estimated tokens)",
-            "context_recall_max_results": "Maximum context recall results",
-            "context_recall_close_match_tolerance": "Recall close-match tolerance",
-            "context_recall_rerank": "Enable recall reranking",
-            "context_recall_rerank_min_score": "Minimum reranker relevance score",
-            "context_recall_rerank_max_candidate_tokens": "Maximum reranker candidate size (estimated tokens)",
-            "context_recall_snapshot_ttl_turns": "Recall snapshot lifetime (turns)",
-            "context_recall_snapshot_ttl_time": "Recall snapshot lifetime (time)"
-          },
-          "data_description": {
-            "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
-            "reasoning_loop_detection": "Stop the turn when reasoning repeats verbatim.",
-            "reasoning_loop_repetitions": "Number of exact repetitions required to stop the turn.",
-            "tool_error_reporting": "Choose how much error information is returned to the agent when a tool call fails. Complete details are always logged in Home Assistant.",
-            "tool_result_pagination": "Keep oversized tool results in memory and let the agent browse the result as smaller pages.",
-            "tool_result_page_tokens": "Maximum estimated tokens per page, including metadata. Pages may be smaller to fit the available request context.",
-            "tool_result_ttl_turns": "Positive number of subsequent user turns. Leave blank to disable turn expiry. Browsing tool results resets the lifetime.",
-            "tool_result_ttl_time": "Positive duration: m for minutes, h for hours, d for days and no suffix means days. Browsing tool results resets the lifetime.",
-            "context_compaction_target": "Target size in tokens for the summary and retained earlier conversation. The full request (current turn and compacted output) must fit within the context threshold.",
-            "context_compaction_intra_turn": "Allow the selected context strategy to reduce completed tool-call exchanges during an active turn when the request would otherwise exceed the context threshold.",
-            "clear_embedding_history": "This action is never saved as a setting. When selected, this agent's persistent semantic and literal-recall archives are removed when the agent configuration is saved.",
-            "clear_intra_turn_embeddings": "This action is never saved as a setting. When selected, all temporary intra-turn archived context for this agent is removed when the agent configuration is saved.",
-            "context_compaction_recent_turns": "Number of complete recent conversation turns to keep verbatim after compaction.",
-            "context_compaction_prompt": "Instructions used to summarize older conversation history.",
-            "embedding_chunk_size": "Maximum estimated tokens sent in one embedding input for this agent. Choose a value below the embedding model's context limit because token counts vary by model.",
-            "embedding_history_retention": "Retention shared by semantic embedding and literal text recall archives. Enter a positive whole number followed by m for minutes, h for hours, or d for days. With no suffix, days are used. Examples: 10m, 5h, 50d, or 30.",
-            "context_keyword_recall_max_tokens": "Maximum estimated tokens returned on each literal-search page. Oversized matching messages are split into ordered verbatim fragments.",
-            "context_recall_max_tokens": "Maximum total estimated tokens of embedding-derived context retained in any model request, including automatic recall, context_recall results, and browsed snapshot pages.",
-            "context_recall_max_results": "Maximum number of memories the model may request from context_recall. The model may request fewer. Defaults to 20.",
-            "context_recall_close_match_tolerance": "Report excluded memories whose score is within this amount of the lowest selected result. Leave empty to disable. Enter a number greater than 0 to enable. Score ranges depend on the active embedding or reranker model.",
-            "context_recall_rerank": "Rerank embedding-selected recall candidates before returning or automatically injecting them.",
-            "context_recall_rerank_min_score": "Discard reranked results below this score. Leave empty to accept all results. Score ranges depend on the configured reranker model.",
-            "context_recall_rerank_max_candidate_tokens": "Maximum estimated tokens from each matched embedding chunk sent to the reranker. Leave empty to send the complete matched chunk.",
-            "context_recall_snapshot_ttl_turns": "Number of subsequent user turns for which a truncated recall snapshot remains available. Leave blank to disable turn-based expiry. Successfully browsing the snapshot resets its lifetime.",
-            "context_recall_snapshot_ttl_time": "Maximum time a recall snapshot remains available. Enter a positive whole number followed by m for minutes, h for hours, or d for days. With no suffix, days are used. Successfully browsing the snapshot resets this lifetime."
+          "sections": {
+            "model_config": {
+              "name": "Model and agent settings",
+              "data": {
+                "temperature": "Temperature",
+                "top_p": "Top P",
+                "reasoning_effort": "Reasoning effort",
+                "extra_body": "Extra body (JSON for OpenAI-compatible backends)",
+                "service_tier": "Service tier",
+                "shorten_tool_call_id": "Shorten tool call IDs",
+                "tool_error_reporting": "Tool error reporting",
+                "activity_history_turns": "Activity history turns",
+                "reasoning_loop_detection": "Detect reasoning loops",
+                "reasoning_loop_repetitions": "Exact repetitions before stopping"
+              },
+              "data_description": {
+                "shorten_tool_call_id": "Required for Mistral AI cloud API compatibility. Enable only if your provider requires short (9-character) tool call IDs. Keep disabled for OpenAI and most other providers.",
+                "tool_error_reporting": "Choose how much error information is returned to the agent when a tool call fails. Complete details are always logged in Home Assistant.",
+                "reasoning_loop_detection": "Stop the turn when reasoning repeats verbatim.",
+                "reasoning_loop_repetitions": "Number of exact repetitions required to stop the turn."
+              }
+            },
+            "rolling_summary": {
+              "name": "Rolling summary",
+              "data": {
+                "context_compaction_target": "Compacted prompt target",
+                "context_compaction_recent_turns": "Recent turns to preserve",
+                "context_compaction_prompt": "Compaction prompt"
+              },
+              "data_description": {
+                "context_compaction_target": "Target size in tokens for the summary and retained earlier conversation. The full request (current turn and compacted output) must fit within the context threshold.",
+                "context_compaction_recent_turns": "Number of complete recent conversation turns to keep verbatim after compaction.",
+                "context_compaction_prompt": "Instructions used to summarize older conversation history."
+              }
+            },
+            "embeddings": {
+              "name": "Embeddings",
+              "data": {
+                "embedding_chunk_size": "Maximum embedding chunk size (estimated tokens)",
+                "context_recall_max_tokens": "Maximum active recalled context (estimated tokens)",
+                "context_recall_max_results": "Maximum context recall results",
+                "context_recall_close_match_tolerance": "Recall close-match tolerance"
+              },
+              "data_description": {
+                "embedding_chunk_size": "Maximum estimated tokens sent in one embedding input for this agent. Choose a value below the embedding model's context limit because token counts vary by model.",
+                "context_recall_max_tokens": "Maximum total estimated tokens of embedding-derived context retained in any model request, including automatic recall, context_recall results, and browsed snapshot pages.",
+                "context_recall_max_results": "Maximum number of memories the model may request from context_recall. The model may request fewer. Defaults to 20.",
+                "context_recall_close_match_tolerance": "Report excluded memories whose score is within this amount of the lowest selected result. Leave empty to disable. Enter a number greater than 0 to enable. Score ranges depend on the active embedding or reranker model."
+              }
+            },
+            "reranking": {
+              "name": "Reranking",
+              "data": {
+                "context_recall_rerank": "Enable recall reranking",
+                "context_recall_rerank_min_score": "Minimum reranker relevance score",
+                "context_recall_rerank_max_candidate_tokens": "Maximum reranker candidate size (estimated tokens)"
+              },
+              "data_description": {
+                "context_recall_rerank": "Rerank embedding-selected recall candidates before returning or automatically injecting them.",
+                "context_recall_rerank_min_score": "Discard reranked results below this score. Leave empty to accept all results. Score ranges depend on the configured reranker model.",
+                "context_recall_rerank_max_candidate_tokens": "Maximum estimated tokens from each matched embedding chunk sent to the reranker. Leave empty to send the complete matched chunk."
+              }
+            },
+            "literal_search": {
+              "name": "Literal search",
+              "data": {
+                "context_keyword_recall_max_tokens": "Literal recall page size (estimated tokens)"
+              },
+              "data_description": {
+                "context_keyword_recall_max_tokens": "Maximum estimated tokens returned on each literal-search page. Oversized matching messages are split into ordered verbatim fragments."
+              }
+            },
+            "shared_context": {
+              "name": "Shared context and recall",
+              "data": {
+                "context_compaction_intra_turn": "Enable intra-turn context compaction",
+                "embedding_history_retention": "Archived conversation retention",
+                "context_recall_snapshot_ttl_turns": "Recall snapshot lifetime (turns)",
+                "context_recall_snapshot_ttl_time": "Recall snapshot lifetime (time)",
+                "clear_embedding_history": "Clear this agent's stored archived memories when saving",
+                "clear_intra_turn_embeddings": "Clear temporary intra-turn context when saving"
+              },
+              "data_description": {
+                "context_compaction_intra_turn": "Allow the selected context strategy to reduce completed tool-call exchanges during an active turn when the request would otherwise exceed the context threshold.",
+                "embedding_history_retention": "Retention shared by semantic embedding and literal text recall archives. Enter a positive whole number followed by m for minutes, h for hours, or d for days. With no suffix, days are used. Examples: 10m, 5h, 50d, or 30.",
+                "context_recall_snapshot_ttl_turns": "Number of subsequent user turns for which a truncated recall snapshot remains available. Leave blank to disable turn-based expiry. Successfully browsing the snapshot resets its lifetime.",
+                "context_recall_snapshot_ttl_time": "Maximum time a recall snapshot remains available. Enter a positive whole number followed by m for minutes, h for hours, or d for days. With no suffix, days are used. Successfully browsing the snapshot resets this lifetime.",
+                "clear_embedding_history": "This action is never saved as a setting. When selected, this agent's persistent semantic and literal-recall archives are removed when the agent configuration is saved.",
+                "clear_intra_turn_embeddings": "This action is never saved as a setting. When selected, all temporary intra-turn archived context for this agent is removed when the agent configuration is saved."
+              }
+            },
+            "tool_pagination": {
+              "name": "Tool-result pagination",
+              "data": {
+                "tool_result_pagination": "Paginate oversized tool results",
+                "tool_result_page_tokens": "Tool-result page size (estimated tokens)",
+                "tool_result_ttl_turns": "Tool-result snapshot lifetime (turns)",
+                "tool_result_ttl_time": "Tool-result snapshot lifetime (time)"
+              },
+              "data_description": {
+                "tool_result_pagination": "Keep oversized tool results in memory and let the agent browse the result as smaller pages.",
+                "tool_result_page_tokens": "Maximum estimated tokens per page, including metadata. Pages may be smaller to fit the available request context.",
+                "tool_result_ttl_turns": "Positive number of subsequent user turns. Leave blank to disable turn expiry. Browsing tool results resets the lifetime.",
+                "tool_result_ttl_time": "Positive duration: m for minutes, h for hours, d for days and no suffix means days. Browsing tool results resets the lifetime."
+              }
+            }
           }
         }
       }
